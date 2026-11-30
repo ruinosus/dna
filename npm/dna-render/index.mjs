@@ -13,7 +13,7 @@ import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.8.0'
+export const version = '0.9.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -257,7 +257,8 @@ export function checkPack(sources, { exists, read } = {}) {
 
 // ---- export: a file as the data an engine reads -------------------------------------------------------------------
 // DNA's core knows no engine. A TARGET turns the data into an engine's file: { name, extension, serialize(data,
-// { from, version }) -> text } (and, for an importer, reads one back). The core has `json`, for any engine; an engine's
+// { from, version, notes }) -> text }; notes: { comments: {path: text}, types: {path: text} }, what the file says of
+// its fields, written by a target that has a way to (a comment line, a type annotation), left out by one that has not (and, for an importer, reads one back). The core has `json`, for any engine; an engine's
 // target lives in its own package and registers itself (registerTarget).
 const targets = {}
 export function registerTarget(t) { targets[t.name] = t }
@@ -268,11 +269,12 @@ registerTarget({ name: 'json', extension: '.json', serialize: (data) => `${JSON.
 // an older dna-pack.yaml says format: the same name as target
 const targetOf = (t) => t ?? 'json'
 
-function serialize(data, target, from) {
+function serialize(data, target, from, notes) {
   const t = targets[targetOf(target)]
   if (!t) throw new Error(`no target «${targetOf(target)}» here (the targets: ${knownTargets().join(', ')}): an engine's target comes in its own package`)
-  return t.serialize(data, { from, version })
+  return t.serialize(data, { from, version, ...(notes ? { notes } : {}) })
 }
+const notesOf = (doc) => kinds[doc.kind].notes?.(doc.spec)
 const dataOf = (doc, shape) => (kinds[doc.kind].export ? kinds[doc.kind].export(doc.spec, doc, { shape }) : doc.spec)
 
 /** A checked file as an engine's data: { ok, data, text, errors }. target: json (default) or a registered one;
@@ -281,7 +283,7 @@ export function exportDoc(text, { target, format, file, shape } = {}) {
   const { doc, errors } = check(text, { file })
   if (errors.length) return { ok: false, errors }
   const data = dataOf(doc, shape)
-  return { ok: true, errors: [], data, text: serialize(data, target ?? format, file ? String(file).split(/[\\/]/).pop() : `${doc.metadata.name}.${doc.kind.toLowerCase()}.dna.yaml`) }
+  return { ok: true, errors: [], data, text: serialize(data, target ?? format, file ? String(file).split(/[\\/]/).pop() : `${doc.metadata.name}.${doc.kind.toLowerCase()}.dna.yaml`, shape ? undefined : notesOf(doc)) }
 }
 
 /** One export of dna-pack.yaml ({ file: 'Kind/name' or 'Kind/*', target, shape }) from checkPack's files: { data, text }. */
@@ -291,7 +293,7 @@ export function exportPack(files, { file, target, format, shape }) {
   if (!docs.length) throw new Error(`no ${file} in the pack`)
   const def = kinds[kind]
   const data = name === '*' ? (def.exportAll ? def.exportAll(docs, { shape }) : docs.map((d) => dataOf(d, shape))) : dataOf(docs[0], shape)
-  return { data, text: serialize(data, target ?? format, name === '*' ? `every ${kind} of the pack` : `${docs[0].metadata.name}.${kind.toLowerCase()}.dna.yaml`) }
+  return { data, text: serialize(data, target ?? format, name === '*' ? `every ${kind} of the pack` : `${docs[0].metadata.name}.${kind.toLowerCase()}.dna.yaml`, name === '*' || shape ? undefined : notesOf(docs[0])) }
 }
 
 export function errorsHtml(errors) {

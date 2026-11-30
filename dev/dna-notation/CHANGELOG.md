@@ -1,5 +1,10 @@
 # Changelog — dna-notation
 
+## 2.16.0 — 2026-11-30
+
+- Table export `keys`/`value` (a map of scalars, a nested map); `notes` (comments, types) from a Table or a declared Kind's
+  export to the target's `serialize(data, { from, version, notes })`.
+
 ## 2.15.0 — 2026-11-30
 
 - Table: a row with `proposed: true` is not looked for in the code (`mentions`); fixture `fixtures/code` has one.
