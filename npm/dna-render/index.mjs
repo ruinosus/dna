@@ -11,7 +11,7 @@
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 
-export const version = '0.2.0'
+export const version = '0.3.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -169,8 +169,10 @@ export function check(text, { file } = {}) {
 // checked only when the pack has a file of that kind.
 
 /** Checks every file and what each says of the others: [{ file, text }] (dna-pack.yaml among them, when the pack has
- * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }. */
-export function checkPack(sources) {
+ * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }.
+ * `exists(root, file)` checks the files a Kind points at outside the pack (a Mecanica's `onde`, from its game's root):
+ * true, false, or undefined when that root was not given (then it is not checked). */
+export function checkPack(sources, { exists } = {}) {
   const errors = [], files = []
   for (const { file, text } of sources) {
     const isManifest = String(file).split(/[\\/]/).pop() === PACK_FILE
@@ -186,9 +188,10 @@ export function checkPack(sources) {
   }
   const byKind = {}
   for (const f of files) {
-    const k = (byKind[f.kind] ||= {})
-    if (k[f.doc.metadata.name]) errors.push({ file: f.file, line: f.at(['metadata', 'name']), msg: `metadata.name ${f.doc.metadata.name}: another ${f.kind} has it (${k[f.doc.metadata.name].file})` })
-    else k[f.doc.metadata.name] = f
+    // a name is the file's id among its Kind; a Kind may make it unique inside something else (a Mecanica inside its game)
+    const k = (byKind[f.kind] ||= {}), id = kinds[f.kind].key?.(f.doc.spec, f.doc.metadata.name) ?? f.doc.metadata.name
+    if (k[id]) errors.push({ file: f.file, line: f.at(['metadata', 'name']), msg: `metadata.name ${f.doc.metadata.name}: another ${f.kind} has it (${k[id].file})` })
+    else k[id] = f
   }
   for (const f of files) {
     for (const r of kinds[f.kind].refs?.(f.doc.spec) ?? []) {
@@ -201,7 +204,11 @@ export function checkPack(sources) {
     }
     // what a Kind says of another file beyond an id (an album page's zones against its fish's zones…)
     const find = (kind, name) => (name ? byKind[kind]?.[name]?.doc : Object.values(byKind[kind] ?? {})[0]?.doc)
-    for (const e of kinds[f.kind].packRules?.(f.doc.spec, find) ?? []) errors.push({ file: f.file, line: f.at(e.path), msg: e.msg })
+    const docsOf = (kind) => Object.values(byKind[kind] ?? {}).map((g) => g.doc)
+    for (const e of kinds[f.kind].packRules?.(f.doc.spec, find, known(), docsOf) ?? []) errors.push({ file: f.file, line: f.at(e.path), msg: e.msg })
+    if (exists) for (const p of kinds[f.kind].paths?.(f.doc.spec) ?? []) {
+      if (exists(p.root, p.file) === false) errors.push({ file: f.file, line: f.at(p.path), msg: `${p.file}: not in ${p.root}'s repository` })
+    }
   }
   errors.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1))
   return { files, errors, manifest }
@@ -289,6 +296,7 @@ export const css = `.dna-block,.dna-out{--dna-line:color-mix(in srgb,currentColo
 .dna-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.dna-steps-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dna-stickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dna-sticker{border:1px solid var(--dna-line);border-radius:8px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.dna-sticker b{color:var(--dna-acc)}
 .dna-locked{border-style:dashed}.dna-soon{opacity:.5}
+.dna-cov{font-weight:700;border-radius:99px;padding:1px 8px}.dna-cov-nenhuma{background:color-mix(in srgb,var(--dna-bad) 18%,transparent)}.dna-cov-parcial{background:color-mix(in srgb,#e0a100 22%,transparent)}.dna-cov-completa{background:color-mix(in srgb,#0f9a62 22%,transparent)}
 .dna-stepping .dna-node,.dna-stepping .dna-steps li,.dna-stepping .dna-grid>.dna-card,.dna-stepping .dna-table tr{opacity:.35;transition:opacity .2s}.dna-stepping .dna-lit{opacity:1!important}.dna-stepping .dna-node.dna-lit rect{stroke-width:3.5}
 .dna-note{margin-top:20px;font-size:clamp(17px,2.4vw,22px);font-weight:700;overflow-wrap:anywhere}.dna-slide-title{font-size:28px;margin:0 0 20px}
 .dna-present{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:Canvas;color:CanvasText;font:18px/1.45 system-ui,sans-serif;outline:0}

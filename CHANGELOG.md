@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.9.0 — 2026-11-30
+
+**The games' inventory, in DNA.** The owner wants one language for searching what each game has, filled in by each
+game's squad, since the squad knows its own game best.
+
+- **Jogo** (one file per game): its name, repository, whether it is private, its state (`ativo`, `pausado`,
+  `prototipo`), the owning squad, the base it is built on, and its data folders.
+- **Mecanica** (one file per mechanic or set of data): its game, its area (one of 18, from `pesca` to `arte`), a
+  summary of two lines at most, where it lives (`onde`, paths from the game's root), how many entries, its main
+  fields, the DNA Kind that describes it (or one `proposto`), its coverage (`nenhuma`, `parcial`, `completa`), its gaps,
+  what it exports, the owning squad, and the other games that share it.
+- **Checked against the pack**: a Mecanica names a Jogo that exists and a Kind DNA knows (or is marked `proposto`).
+  Complete coverage has no gaps, and partial coverage lists them. Given `--root <jogo>=<folder>`, every file in
+  `onde` must exist in that game's repository. A squad can check its own game's folder alone; checking the whole
+  factory also checks `compartilhada`. A Mecanica's name is unique inside its game (a Kind may now set its own key).
+- **`npx @ruinosus/dna find <text | area | Kind | coverage> <folder…>`** lists the mechanics that have it (a text
+  matches at the start of a word). **`npx @ruinosus/dna matrix <folder…>`** prints areas and Kinds by game, each cell
+  showing its coverage and count, with proposed Kinds marked `*`. It also writes `coverage-matrix.html`, an offline page
+  with a filter (text, coverage, game) where clicking a cell shows its mechanics.
+- **A short guide for a game's squad** (`skills/dna-notation/references/inventario.md`): read the repository, write the
+  Jogo and one Mecanica per mechanic, check, then look at the matrix.
+- The fixtures are made up: a game's real inventory stays private.
+- `@ruinosus/dna-render` 0.3.0 (`checkPack(sources, { exists })`, a Kind's `key`, `paths`, and the list of known Kinds
+  for `packRules`); `@ruinosus/keepforge-kinds` 0.3.0.
+
 ## 2.8.0 — 2026-11-30
 
 **dna-notation on a real game's data.** The game platform wrote its real content in DNA and sent back what the

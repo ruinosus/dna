@@ -17,7 +17,7 @@ npx @ruinosus/dna dna-notation pescaria.fluxo.dna.yaml --out pages
 |---|---|
 | `skills/dna-notation/` | the skill: SKILL.md, the checker and page maker (`scripts/build.mjs`, nothing to install), one example per Kind |
 | [`npm/dna-render`](../../npm/dna-render/README.md) | the library: `check`, `checkPack`, `render`, `toMermaid`, `exportDoc`/`exportPack`, `slides`/`present`, `register`/`use`, `run` for a page; a global build (`window.DNA`, draws at load), `dist/demo.html` and the paste-and-see page `play.html` |
-| [`npm/keepforge-kinds`](../../npm/keepforge-kinds/README.md) | the game factory's Kinds (`github.com/ruinosus/keepforge/v1`): Mesa, Fluxo, Quest, Pesca, Album, Gdd — a pack, outside DNA's core |
+| [`npm/keepforge-kinds`](../../npm/keepforge-kinds/README.md) | the game factory's Kinds (`github.com/ruinosus/keepforge/v1`): Mesa, Fluxo, Quest, Pesca, Album, Gdd, Jogo, Mecanica — a pack, outside DNA's core |
 | `dev/dna-notation/src` | the sources of the generated files (`npm run assets -w dev/dna-notation/tools`) |
 | `dev/dna-notation/teste-cego` | the blind test of the names (30/11/2026), run again by this checker: `node dev/dna-notation/teste-cego/rerun.mjs` |
 
@@ -55,3 +55,14 @@ with a real game's two mystical spots ran on the owner's machine: exported from 
 
 - **A Fluxo as PowerPoint slides**, through visual-pitch: a phase per slide, drawn in its look, exported as .pptx
   (DNA.slides already cuts the slides; visual-pitch's .chalk would draw them).
+
+## The games' inventory (2.9.0)
+
+Each game is a `Jogo`, and each of its mechanics a `Mecanica` (where it lives, which Kind says it, the coverage, the
+gaps), written by the game's own squad (`skills/dna-notation/references/inventario.md`).
+
+```
+node skills/dna-notation/scripts/build.mjs dev/dna-notation/fixtures/inventario --check --root ilha-do-farol=dev/dna-notation/fixtures/inventario/repo-ilha-do-farol
+npx @ruinosus/dna find pesca dev/dna-notation/fixtures/inventario
+npx @ruinosus/dna matrix dev/dna-notation/fixtures/inventario --out pages      # and pages/coverage-matrix.html
+```

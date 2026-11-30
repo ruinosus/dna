@@ -178,5 +178,44 @@ const packSources = readdirSync(packDir).filter((f) => f.endsWith('.dna.yaml') |
   ok(s.length === 7 && s[0].title === 'Pesca' && !s[0].lit && s[1].lit[0] === '.dna-node' && s[6].at.join('/') === '6/6', 'DNA.slides: the drawing, then one slide per phase, each with what to light')
 }
 
+// 2.9.0 — the games' inventory: Jogo and Mecanica, checked against the pack and the game's repository; find; matrix
+{
+  const inv = join(here, '../fixtures/inventario')
+  const root = ['--root', `ilha-do-farol=${join(inv, 'repo-ilha-do-farol')}`]
+  const all = run(inv, '--check', ...root)
+  ok(all.status === 0 && /7 files \(Jogo, Mecanica\)/.test(all.stdout), 'the factory inventory (2 games, 5 mechanics) checks clean, with a game\'s repository to look in', all.stdout + all.stderr)
+  const squad = run(join(inv, 'ilha-do-farol'), '--check')
+  ok(squad.status === 0, 'a squad checks its own game\'s folder alone (a game it shares with is not there, and is not asked for)', squad.stdout)
+  const sources = (dir) => readdirSync(join(inv, dir)).filter((f) => f.endsWith('.dna.yaml')).map((f) => ({ file: `${dir}/${f}`, text: readFileSync(join(inv, dir, f), 'utf8') }))
+  const both = [...sources('ilha-do-farol'), ...sources('barco-veloz')]
+  const edit = (file, from, to) => both.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const exists = (r, f) => (r === 'ilha-do-farol' ? existsSync(join(inv, 'repo-ilha-do-farol', f)) : undefined)
+  const cases = [
+    ['a mechanic of a game that is not there', edit('barco-veloz/corridas.mecanica.dna.yaml', 'jogo: barco-veloz', 'jogo: jogo-sumido'), /"jogo-sumido": no Jogo has this name/],
+    ['a Kind DNA does not know, not marked proposed', edit('ilha-do-farol/clima.mecanica.dna.yaml', '  proposto: true\n', ''), /kind Clima: DNA knows no such Kind .* mark it proposto: true/],
+    ['a file of `onde` not in the game\'s repository', edit('ilha-do-farol/missoes.mecanica.dna.yaml', 'src/Config/Missoes.luau', 'src/Config/Sumiu.luau'), /src\/Config\/Sumiu\.luau: not in ilha-do-farol's repository/],
+    ['complete coverage with gaps', edit('ilha-do-farol/missoes.mecanica.dna.yaml', 'cobertura: completa', 'cobertura: completa\n  lacunas: [falta algo]'), /cobertura completa with lacunas/],
+    ['partial coverage without its gaps', edit('barco-veloz/corridas.mecanica.dna.yaml', /\n {2}lacunas: .*\n/, '\n'), /cobertura parcial: say what the Kind does not say/],
+    ['a shared game that is not in the factory', edit('ilha-do-farol/peixes.mecanica.dna.yaml', 'compartilhada: [barco-veloz]', 'compartilhada: [barco-lento]'), /"barco-lento": no Jogo has this name in the pack \(/],
+    ['an area outside the list', edit('ilha-do-farol/missoes.mecanica.dna.yaml', 'area: quest', 'area: missoes'), /"missoes" is not one of pesca, receita/],
+    ['a path that climbs out of the repository', edit('ilha-do-farol/missoes.mecanica.dna.yaml', 'src/Config/Missoes.luau', '../segredo.luau'), /is not in the form/],
+  ]
+  for (const [what, src, want] of cases) {
+    const { errors } = checkPack(src, { exists })
+    ok(errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused on its file and line`, JSON.stringify(errors))
+  }
+  const cli = join(repo, 'npm/dna/cli.mjs')
+  spawnSync(process.execPath, [join(repo, 'dev/dna/tools/pack.mjs')], { encoding: 'utf8' })
+  const found = spawnSync(process.execPath, [cli, 'find', 'pesca', inv], { encoding: 'utf8' })
+  ok(found.status === 0 && /2 mechanics with «pesca» \(of 5\)/.test(found.stdout), 'npx @ruinosus/dna find pesca <folder> lists the mechanics of an area', found.stdout + found.stderr)
+  const byGap = spawnSync(process.execPath, [cli, 'find', 'vento', inv], { encoding: 'utf8' })
+  ok(/1 mechanic with «vento»/.test(byGap.stdout) && /Corridas entre boias/.test(byGap.stdout), 'and finds a text inside a gap', byGap.stdout)
+  const out = mkdtempSync(join(tmpdir(), 'dna-matrix-'))
+  const mx = spawnSync(process.execPath, [cli, 'matrix', inv, '--out', out], { encoding: 'utf8' })
+  ok(mx.status === 0 && /pesca\s+○ nenhuma 1\s+◐ parcial 1/.test(mx.stdout) && /Clima\*/.test(mx.stdout), 'npx @ruinosus/dna matrix <folder>: areas and Kinds by game, each cell its coverage', mx.stdout + mx.stderr)
+  const page = existsSync(join(out, 'coverage-matrix.html')) ? readFileSync(join(out, 'coverage-matrix.html'), 'utf8') : ''
+  ok(/^<!doctype html>/i.test(page) && page.includes('<meta charset="utf-8">') && !/(src|href)="https?:/.test(page) && /"jogo":"barco-veloz"/.test(page), 'and its page, offline, carries the mechanics for its filter')
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

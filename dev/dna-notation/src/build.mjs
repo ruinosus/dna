@@ -8,10 +8,14 @@
 //   node scripts/build.mjs <file.dna.yaml> --export luau|json [--shape s]  the file as the game's data, on the screen
 //                                                                   (a shape picks one of the game's modules: Pesca --shape misticos)
 //   node scripts/build.mjs <pack folder> --export [--out dir]       writes the exports dna-pack.yaml lists (to: is from the pack's folder, or --out)
+//   … --root <jogo>=<folder>                                       a game's repository: each Mecanica's `onde` files are checked there
+//   node scripts/build.mjs <folder>… --find <text|area|kind|coverage>   the mechanics (Mecanica) that have it, across the packs
+//   node scripts/build.mjs <folder>… --matrix [--out dir]           areas and Kinds by game, each cell its coverage; and the page coverage-matrix.html
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { check, checkPack, css, esc, exportDoc, exportPack, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
+import { find, matrix, matrixPage, matrixText, rows } from './inventory.mjs'
 
 use(keepforge)
 const args = process.argv.slice(2)
@@ -19,7 +23,12 @@ const flag = (f) => args.includes(f)
 const value = (f) => (args.includes(f) && !String(args[args.indexOf(f) + 1] ?? '--').startsWith('--') ? args[args.indexOf(f) + 1] : undefined)
 const out = value('--out')
 const format = ['luau', 'json'].includes(value('--export')) ? value('--export') : undefined
-const targets = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === format))
+const query = value('--find')
+// --root <jogo>=<folder>, as many as there are games
+const roots = Object.fromEntries(args.flatMap((a, i) => (args[i - 1] === '--root' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), resolve(a.slice(a.indexOf('=') + 1))]] : [])))
+const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)) : undefined)
+const inventory = flag('--matrix') || query !== undefined
+const targets = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === format))
 if (!targets.length) {
   console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder>… [--check | --mermaid | --export [luau|json] | --out <folder>]')
   process.exit(1)
@@ -27,6 +36,7 @@ if (!targets.length) {
 
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? (f === 'node_modules' || f.startsWith('.') ? [] : walk(join(d, f))) : [join(d, f)]))
 let bad = 0
+const everything = []
 const page = (doc, text, to) => {
   mkdirSync(dirname(to), { recursive: true })
   writeFileSync(to, `<!doctype html>
@@ -44,11 +54,12 @@ for (const target of targets) {
     // a pack: every *.dna.yaml under it, and its dna-pack.yaml
     const paths = walk(target).filter((f) => f.endsWith('.dna.yaml') || basename(f) === PACK_FILE).sort()
     const sources = paths.map((f) => ({ file: relative(target, f) || basename(f), text: readFileSync(f, 'utf8') }))
-    const { files, errors, manifest } = checkPack(sources)
+    const { files, errors, manifest } = checkPack(sources, { exists })
     for (const e of errors) console.log(`✗ ${join(target, e.file)}:${e.line}  ${e.msg}`)
     if (errors.length) { bad++; continue }
     const count = files.filter((f) => f.kind !== 'Pack').length
     console.log(`✓ ${target}: ${count} file${count === 1 ? '' : 's'}${manifest ? ` of the pack ${manifest.metadata.name}` : ''} (${[...new Set(files.map((f) => f.kind))].filter((k) => k !== 'Pack').join(', ')}), each checked and checked against the others`)
+    if (inventory) { everything.push(...files.map((f) => ({ ...f, file: join(target, f.file) }))); continue }
     if (flag('--check') || flag('--mermaid')) continue
     if (flag('--export')) {
       if (!manifest?.spec.exports?.length) { console.log(`✗ ${target}: ${PACK_FILE} lists no exports`); bad++; continue }
@@ -77,6 +88,21 @@ for (const target of targets) {
   const to = join(out ?? '.', basename(target).replace(/\.dna\.yaml$/, '.html'))
   page(doc, text, to)
   console.log(`✓ ${target}: ${doc.kind} ${doc.metadata.name} → ${to}`)
+}
+if (inventory && !bad) {
+  const { games, rows: list } = rows(everything)
+  if (query !== undefined) {
+    const hits = find(list, query)
+    for (const r of hits) console.log(`${r.jogo} · ${r.area} · ${r.kind}${r.proposto ? '*' : ''} · ${r.cobertura} · ${r.title}  (${r.file})${r.lacunas?.length ? `\n    gaps: ${r.lacunas.join('; ')}` : ''}`)
+    console.log(`\n${hits.length} mechanic${hits.length === 1 ? '' : 's'} with «${query}» (of ${list.length})`)
+  }
+  if (flag('--matrix')) {
+    console.log(`\n${matrixText(matrix(list, Object.keys(games)))}`)
+    const to = join(out ?? '.', 'coverage-matrix.html')
+    mkdirSync(dirname(to), { recursive: true })
+    writeFileSync(to, matrixPage(list, Object.keys(games), { version }))
+    console.log(`\n✓ ${list.length} mechanics of ${Object.keys(games).length} game${Object.keys(games).length === 1 ? '' : 's'} → ${to}`)
+  }
 }
 if (bad) console.log(`\n${bad} refused: fix each line above, then check again.`)
 process.exit(bad ? 1 : 0)

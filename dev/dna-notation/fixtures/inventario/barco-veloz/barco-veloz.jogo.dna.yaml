@@ -1,0 +1,11 @@
+# A second made-up game.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Jogo
+metadata:
+  name: barco-veloz
+spec:
+  title: Barco Veloz
+  repo: exemplo/barco-veloz
+  state: prototipo
+  squad: squad-barco
+  data: [src/data]
