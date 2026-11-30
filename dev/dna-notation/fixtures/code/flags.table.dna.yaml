@@ -10,6 +10,8 @@ spec:
   columns:
     id: {type: id, inCode: true, required: true}
     owner: text*
+    proposed: boolean
   rows:
     - {id: newCheckout, owner: Ana}
     - {id: darkMode, owner: Bruno}
+    - {id: oneClickPay, owner: Ana, proposed: true}

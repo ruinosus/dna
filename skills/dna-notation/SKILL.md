@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.14.1"
+  version: "2.15.0"
 ---
 
 # DNA
@@ -104,7 +104,8 @@ Also `key` (the column that is a row's id, `id` when there is one), `constants` 
 `rules` (on `rows.<column>`), `export: {as: list | map}`. A column `ref Table/<name>` points at another Table's rows.
 
 **The code holds it.** `code: {root: <name>, files: [paths]}` and a column `{type: id, inCode: true}`: each value
-(a flag, a key) must be in one of those files. It is checked when the root is given:
+(a flag, a key) must be in one of those files; a row marked `proposed: true` (a `proposed: boolean` column) is not
+in the code yet and is not looked for. It is checked when the root is given:
 `node scripts/build.mjs <folder> --check --root <name>=<the repository>`.
 
 ## A pack: many files that point at each other

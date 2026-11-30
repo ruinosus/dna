@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.15.0 — 2026-11-30
+
+- **A row the code does not have yet.** In a Table whose column is `inCode`, a row marked `proposed: true` (a
+  `proposed: boolean` column) is not looked for in the code: a flag planned in DNA before it is written is said so,
+  and the check with the code's root still refuses every other value the code does not hold.
+- `@ruinosus/dna-render` 0.8.0.
+
 ## 2.14.1 — 2026-11-30
 
 **The dna plugin stays neutral.** The game Kinds that 2.14.0 added to the deprecated copy (`npm/keepforge-kinds`) are
