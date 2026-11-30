@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.17.0 — 2026-11-30
+
+- `export.header`, `export.order`, `export.name` in a Table's and a declared Kind's export, passed in `notes`.
+
 ## 2.16.0 — 2026-11-30
 
 - Table export `keys`/`value` (a map of scalars, a nested map); `notes` (comments, types) from a Table or a declared Kind's

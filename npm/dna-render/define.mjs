@@ -145,7 +145,13 @@ export const CORE = 'github.com/ruinosus/dna/v1'
 const TYPE = { description: `a type: ${TYPES.join(', ')} (see define.mjs)` }
 // what an export says of its fields, for a target that can write it: {path: text}, a path being a.b of the data
 const NOTES = { type: 'object', additionalProperties: { type: 'string' } }
-const notesFrom = (x) => (x?.comments || x?.types ? { comments: x.comments ?? {}, types: x.types ?? {} } : undefined)
+const HINTS = {
+  comments: NOTES, types: NOTES,
+  header: { type: 'string', description: 'the text on top of the file the target writes' },
+  order: { enum: ['source', 'alpha'], description: 'the fields in the order written here (source, the default) or alphabetical' },
+  name: { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]*$', description: 'the name the target gives the data (a local Track = {…}; return Track)' },
+}
+const notesFrom = (x) => (x && ['comments', 'types', 'header', 'order', 'name'].some((k) => x[k] !== undefined) ? { comments: x.comments ?? {}, types: x.types ?? {}, ...(x.header !== undefined ? { header: x.header } : {}), ...(x.order ? { order: x.order } : {}), ...(x.name ? { name: x.name } : {}) } : undefined)
 const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' } } } }
 export const KindKind = {
   apiVersion: CORE,
@@ -159,7 +165,7 @@ export const KindKind = {
       description: { type: 'string' },
       fields: { type: 'object', additionalProperties: TYPE },
       rules: RULES,
-      export: { type: 'object', additionalProperties: false, properties: { root: { type: 'string' }, omit: { type: 'array', items: { type: 'string' } }, comments: NOTES, types: NOTES } },
+      export: { type: 'object', additionalProperties: false, properties: { root: { type: 'string' }, omit: { type: 'array', items: { type: 'string' } }, ...HINTS } },
     },
   },
   // every type compiles; the rules and the export name fields that are there
@@ -203,7 +209,7 @@ export const Table = {
           as: { enum: ['list', 'map'] }, field: { type: 'string' },
           keys: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'as map: the columns a row is filed under, in order ({lang: {key: …}})' },
           value: { type: 'string', description: 'as map: the column that is the value (a map of scalars), else the rest of the row' },
-          comments: NOTES, types: NOTES,
+          ...HINTS,
         },
       },
     },
