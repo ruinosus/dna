@@ -1,0 +1,13 @@
+# A SAMPLE quest of the village's fisherman, with a fish of the sample Pesca.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Quest
+metadata:
+  name: quests
+spec:
+  title: O primeiro atum
+  giver: Pescador
+  steps:
+    - {goal: ir, target: OpenSea}
+    - {goal: pescar, target: atum, count: 1}
+    - {goal: entregar, target: Pescador}
+  reward: {xp: 50, coins: 20, item: isca_brilhante}

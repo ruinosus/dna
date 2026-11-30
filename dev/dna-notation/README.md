@@ -16,8 +16,8 @@ npx @ruinosus/dna dna-notation pescaria.fluxo.dna.yaml --out pages
 | Where | What |
 |---|---|
 | `skills/dna-notation/` | the skill: SKILL.md, the checker and page maker (`scripts/build.mjs`, nothing to install), one example per Kind |
-| [`npm/dna-render`](../../npm/dna-render/README.md) | the library: `check`, `render`, `toMermaid`, `register`/`use`, `run` for a page; a global build (`window.DNA`) and the paste-and-see page `play.html` |
-| [`npm/keepforge-kinds`](../../npm/keepforge-kinds/README.md) | the game factory's Kinds (`github.com/ruinosus/keepforge/v1`): Mesa, Fluxo, Quest — a pack, outside DNA's core |
+| [`npm/dna-render`](../../npm/dna-render/README.md) | the library: `check`, `checkPack`, `render`, `toMermaid`, `exportDoc`/`exportPack`, `slides`/`present`, `register`/`use`, `run` for a page; a global build (`window.DNA`, draws at load), `dist/demo.html` and the paste-and-see page `play.html` |
+| [`npm/keepforge-kinds`](../../npm/keepforge-kinds/README.md) | the game factory's Kinds (`github.com/ruinosus/keepforge/v1`): Mesa, Fluxo, Quest, Pesca, Album, Gdd — a pack, outside DNA's core |
 | `dev/dna-notation/src` | the sources of the generated files (`npm run assets -w dev/dna-notation/tools`) |
 | `dev/dna-notation/teste-cego` | the blind test of the names (30/11/2026), run again by this checker: `node dev/dna-notation/teste-cego/rerun.mjs` |
 
@@ -30,3 +30,28 @@ that variant. The Node checker, run again on the 25 answers, gives the same 25 o
 refuses what it must (`npm run check -w dev/dna-notation/tools`).
 
 The Python runtime (`ruinosus/dna-runtime`) stays archived: nothing here depends on it.
+
+## Packs, export and the game's real module (2.8.0)
+
+```
+node skills/dna-notation/scripts/build.mjs dev/dna-notation/fixtures/pack --check           # a pack, its files against each other
+node skills/dna-notation/scripts/build.mjs dev/dna-notation/fixtures/misticos --export --out x  # what dna-pack.yaml exports
+node dev/dna-notation/tools/compare.mjs x/PescaMisticos.luau <the game's Config/PescaMisticos.luau>  # the same data? (lune)
+```
+
+The fixtures are made up. A real game's data stays in its own repository (this one is public); the end-to-end proof
+with a real game's two mystical spots ran on the owner's machine: exported from DNA, the same 53 values as its module.
+
+## Proposed for keepforge v1.1 (not made yet)
+
+- **Cena** — a scene of the game: where it happens, who is in it, the camera, what the player does, what it opens.
+  Cutscenes, a tutorial's beats, the reveal of a caught fish.
+- **Receita** — a recipe outside a Pesca: the station, what goes in, what comes out and how many, the level. Today a
+  recipe lives inside a rod or a bait; a Receita Kind would hold a workbench's whole book.
+- **Fluxo with conditions**: a phase whose time changes by a condition (the wait ×0.5 near a shoal) or by species
+  (the fight: 3 s a sardine, 5.5 s a tuna) — the platform's gap (4).
+
+## Ideas
+
+- **A Fluxo as PowerPoint slides**, through visual-pitch: a phase per slide, drawn in its look, exported as .pptx
+  (DNA.slides already cuts the slides; visual-pitch's .chalk would draw them).

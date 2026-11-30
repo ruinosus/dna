@@ -1,0 +1,60 @@
+# A made-up fishing game in DNA, in the shape of a real game's Config (rarities, fish, rods, baits, special areas,
+# the fishing level): it exercises the Kinds, the pack's checks and the exporter.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Pesca
+metadata:
+  name: pesca
+spec:
+  title: Jogo de pesca (exemplo)
+  rarities:
+    - {id: common, chance: 60, resistance: 0, color: [190, 190, 190]}
+    - {id: uncommon, chance: 25, resistance: 0.05, color: [110, 205, 110]}
+    - {id: rare, chance: 10, resistance: 0.1, color: [90, 160, 245]}
+    - {id: epic, chance: 4, resistance: 0.15, color: [180, 110, 235]}
+    - {id: legendary, chance: 0.9, resistance: 0.2, color: [255, 190, 60]}
+    - {id: mythic, chance: 0.1, resistance: 0.3, color: [90, 235, 225]}
+  fish:
+    - {id: lambari, rarity: common, weight: 0.3, price: 4, item: sardine}
+    - {id: sardinha, rarity: common, weight: 0.2, price: 5, item: sardine, zones: [OpenSea, Reef]}
+    - {id: atum, rarity: rare, weight: 8, price: 30, item: tuna, zones: [OpenSea]}
+    - {id: garoupa, rarity: epic, weight: 10, price: 70, item: tuna, zones: [Reef, Wreckage]}
+    - {id: peixe_espada, rarity: epic, weight: 14, price: 80, item: tuna, zones: [OpenSea], hour: night}
+    - {id: caranguejo_azul, rarity: legendary, weight: 5, price: 250, item: sardine, zones: [Reef, Wreckage], kind: fantastic}
+    - {id: baleia_noturna, rarity: mythic, weight: 100, price: 3000, item: tuna, zones: [OpenSea], hour: night, kind: fantastic}
+    - {id: iara, rarity: mythic, weight: 60, price: 3200, item: tuna, hour: night, kind: encantado, only: recife}
+    - {id: boto, rarity: mythic, weight: 150, price: 2800, item: mackerel, zones: [Reef], hour: day, kind: encantado}
+  rods:
+    - {id: rod, reach: 1, zone: 0, luck: 0}
+    - {id: rod_fibra, reach: 1.2, zone: 0.1, luck: 0.05, recipe: {station: Workbench, level: 2, cost: {wood: 6, stone: 4}}}
+    - {id: rod_mestre, reach: 1.5, zone: 0.25, luck: 0.15, recipe: {station: Forge, level: 8, cost: {iron: 5, hide: 5}}}
+  caps: {reach: 1.5, zone: 0.3, luck: 0.2}
+  baits:
+    - {id: raw_sardine, boosts: {mackerel: 1.5}}
+    - {id: raw_tuna, boosts: {tuna: 2}}
+    - id: isca_luz
+      boosts: {tuna: 1.6}
+      storm: {tuna: 1.2}
+      recipe: {station: Workbench, level: 4, makes: 5, cost: {raw_tuna: 1, stone: 2}}
+  areas:
+    - id: farol
+      type: mistico
+      name: Farol
+      center: {x: 300, z: -200}
+      radius: 35
+      level: 10
+      boost: 2
+      pity: 6
+      when: {hour: night, weathers: [clear, fog], baits: [isca_luz, raw_tuna]}
+      pool: [caranguejo_azul, baleia_noturna]
+    - id: recife
+      type: recife
+      name: Recife escondido
+      center: {x: -400, z: 400}
+      radius: 80
+      boost: 2
+      unlock: {albumComplete: true, level: 15}
+  level:
+    max: 20
+    milestones: [1, 5, 10, 15, 20]
+    xpByRarity: [2, 3, 6, 12, 40, 150]
+    unlocks: {rod_fibra: 5, rod_mestre: 15, isca_luz: 10, recife: 15}

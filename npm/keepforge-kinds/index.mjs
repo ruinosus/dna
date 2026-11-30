@@ -2,6 +2,11 @@
 // of a roundtable between AIs), Fluxo (the phases of a player's move) and Quest (steps, requirements, reward).
 // A pack lives outside DNA's core: its schemas are data, its drawings are its own. Use it with @ruinosus/dna-render:
 //   import { use } from '@ruinosus/dna-render'; import keepforge from '@ruinosus/keepforge-kinds'; use(keepforge)
+// 0.2.0: Pesca (a game's fishing), Album (its sticker album) and Gdd (its design document), from Mar Sem Fim's data.
+import Album from './album.mjs'
+import Gdd from './gdd.mjs'
+import Pesca from './pesca.mjs'
+
 const ID = { type: 'string', pattern: '^[a-z0-9-]+$' }
 const str = { type: 'string', minLength: 1 }
 const list = (items, more) => ({ type: 'array', items, ...more })
@@ -47,6 +52,11 @@ const Fluxo = {
     s.phases.forEach((p, i) => { if (ids.has(s.start) && !seen.has(p.id)) e.push({ path: ['spec', 'phases', i], msg: `phase ${JSON.stringify(p.id)} is never reached from ${JSON.stringify(s.start)}` }) })
     return e
   },
+  // presented one phase at a time (DNA.present): the n-th .dna-node lit, its line told
+  present: {
+    items: (s) => s.phases, selector: '.dna-node',
+    say: (p) => [p.id, `${p.secs} s`, p.input && `✋ ${p.input}`, p.camera && `🎥 ${p.camera.shot} · FOV ${p.camera.fov}`, p.end && 'end'].filter(Boolean).join(' · '),
+  },
   draw(s, doc, esc) {
     const byId = Object.fromEntries(s.phases.map((p) => [p.id, p]))
     const depth = { [s.start]: 0 }, q = [s.start]
@@ -90,22 +100,46 @@ const Fluxo = {
   },
 }
 
-const GOAL = { ir: '🧭', falar: '💬', pescar: '🎣', coletar: '🧺', entregar: '🤝' }
+const GOAL = { ir: '🧭', falar: '💬', pescar: '🎣', coletar: '🧺', entregar: '🤝', reparar: '🔧', derrotar: '⚔️', minerar: '⛏️', fisgar: '🪝', terminar: '🏁' }
+const EVENT = { type: 'string', pattern: '^[A-Z][A-Za-z]+$', description: 'the game event that counts (FishCaught, NodeDepleted…)' }
 const Quest = {
   schema: obj(['title', 'steps', 'reward'], {
     title: str,
     giver: { type: 'string', description: 'who gives it (an NPC)' },
     requires: list(ID, { description: 'the names (metadata.name) of the quests that come before' }),
-    steps: list(obj(['goal', 'target'], { goal: { type: 'string', enum: Object.keys(GOAL) }, target: str, count: { type: 'integer', minimum: 1 } }), { minItems: 1 }),
-    reward: obj(['xp'], { xp: { type: 'integer', minimum: 0 }, coins: { type: 'integer', minimum: 0 }, item: { type: 'string' } }),
+    steps: list(obj(['goal', 'target'], {
+      goal: { type: 'string', enum: Object.keys(GOAL) }, target: str, count: { type: 'integer', minimum: 1 },
+      event: EVENT, filter: { type: 'object', additionalProperties: { type: 'string' }, description: 'only the events whose data holds these values' },
+    }), { minItems: 1 }),
+    reward: obj(['xp'], { xp: { type: 'integer', minimum: 0 }, coins: { type: 'integer', minimum: 0 }, shells: { type: 'integer', minimum: 0 }, item: { type: 'string' }, teaches: { ...ID, description: 'the id of the skill it teaches' } }),
   }),
+  // in a pack: the quests it requires are there; what it asks to fish is a fish of the pack's Pesca (when it has one)
+  refs: (s) => [
+    ...(s.requires || []).map((id, i) => ({ path: ['spec', 'requires', i], kind: 'Quest', id })),
+    ...s.steps.flatMap((st, i) => (st.goal === 'pescar' ? [{ path: ['spec', 'steps', i, 'target'], kind: 'Pesca', collection: 'fish', id: st.target, soft: true }] : [])),
+  ],
+  rules: (s) => (s.steps || []).flatMap((st, i) => (st.filter && !st.event ? [{ path: ['spec', 'steps', i, 'filter'], msg: 'a filter keeps some of an event: it needs the step\'s `event`' }] : [])),
+  // the game's row (Mar Sem Fim's Config/Quests): one event counted `goal` times; a quest of several steps keeps them
+  export(s, doc) {
+    const counted = s.steps.filter((st) => st.event)
+    const row = (st) => ({ event: st.event, filter: st.filter, goal: st.count ?? 1 })
+    return { id: doc.metadata.name.replace(/-/g, '_'), ...(counted.length === 1 ? row(counted[0]) : { steps: counted.map(row) }), xp: s.reward.xp, shells: s.reward.shells, teaches: s.reward.teaches }
+  },
+  // every Quest of a pack as the game's chain, each after the quests it requires
+  exportAll(docs) {
+    const byName = Object.fromEntries(docs.map((d) => [d.metadata.name, d])), done = new Set(), chain = []
+    const visit = (d) => { if (done.has(d.metadata.name)) return; done.add(d.metadata.name); for (const r of d.spec.requires || []) if (byName[r]) visit(byName[r]); chain.push(Quest.export(d.spec, d)) }
+    docs.forEach(visit)
+    return { chain }
+  },
+  present: { items: (s) => s.steps, selector: '.dna-steps li', say: (st, i) => `${i + 1}. ${st.goal} ${st.target}${st.count ? ` × ${st.count}` : ''}` },
   draw(s, doc, esc) {
     const req = (s.requires || []).map((r) => `<span class="dna-chip">${esc(r)}</span>`).join('') || '<span class="dna-mut">none</span>'
-    const steps = s.steps.map((st, i) => `<li><b>${i + 1}</b><span>${GOAL[st.goal]} ${esc(st.goal)} <strong>${esc(st.target)}</strong>${st.count ? ` × ${st.count}` : ''}</span></li>`).join('')
+    const steps = s.steps.map((st, i) => `<li><b>${i + 1}</b><span>${GOAL[st.goal]} ${esc(st.goal)} <strong>${esc(st.target)}</strong>${st.count ? ` × ${st.count}` : ''}${st.event ? ` <span class="dna-mut">${esc(st.event)}${st.filter ? ` ${esc(Object.entries(st.filter).map(([k, v]) => `${k}=${v}`).join(' '))}` : ''}</span>` : ''}</span></li>`).join('')
     const r = s.reward
     return `<div class="dna-quest"><div class="dna-col"><div class="dna-lab">before</div>${req}</div><div class="dna-arrow">→</div>`
       + `<div class="dna-card"><div class="dna-title">${esc(s.title)}</div><div class="dna-mut">${s.giver ? `${esc(s.giver)} · ` : ''}<code>${esc(doc.metadata.name)}</code></div>`
-      + `<ol class="dna-steps">${steps}</ol><div class="dna-reward">⭐ ${r.xp} XP${r.coins !== undefined ? ` · 🪙 ${r.coins}` : ''}${r.item ? ` · 🎁 ${esc(r.item)}` : ''}</div></div></div>`
+      + `<ol class="dna-steps">${steps}</ol><div class="dna-reward">⭐ ${r.xp} XP${r.coins !== undefined ? ` · 🪙 ${r.coins}` : ''}${r.shells !== undefined ? ` · 🐚 ${r.shells}` : ''}${r.item ? ` · 🎁 ${esc(r.item)}` : ''}${r.teaches ? ` · 📖 ${esc(r.teaches)}` : ''}</div></div></div>`
   },
   mermaid(s, doc) {
     const id = doc.metadata.name.replace(/-/g, '_'), q = (t) => String(t).replace(/"/g, "'")
@@ -119,4 +153,4 @@ const Quest = {
   },
 }
 
-export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Mesa, Fluxo, Quest } }
+export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Mesa, Fluxo, Quest, Pesca, Album, Gdd } }

@@ -1,0 +1,27 @@
+# A made-up sticker album over the example's fish: two pages and a tab that opens later.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Album
+metadata:
+  name: album
+spec:
+  title: Álbum (exemplo)
+  pesca: pesca
+  pageSize: 6
+  hints: [zone, hour, bait]
+  pages:
+    - id: mar_aberto
+      title: Mar aberto
+      zones: [OpenSea]
+      species: [lambari, sardinha, atum]
+      reward: {title: Pescador do mar aberto}
+    - id: naufragios
+      title: Naufrágios
+      zones: [Wreckage]
+      species: [garoupa, caranguejo_azul]
+      reward: {title: Caçador de naufrágios}
+  locked:
+    - id: lendas
+      title: Lendas
+      species: [iara, boto]
+      slots: 3
+      unlock: {albumComplete: true, level: 15}

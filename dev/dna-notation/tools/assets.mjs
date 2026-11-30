@@ -23,6 +23,9 @@ if (/<\/script/i.test(js)) throw new Error('The global script contains "</script
 mkdirSync(join(repo, 'npm/dna-render/dist'), { recursive: true })
 writeFileSync(join(repo, 'npm/dna-render/dist/dna-render.global.js'), `${banner}\n${js}`)
 
+// the demo: one script tag and one block, beside the script it loads (dist/demo.html next to dist/dna-render.global.js)
+writeFileSync(join(repo, 'npm/dna-render/dist/demo.html'), readFileSync(join(src, 'demo.html'), 'utf8'))
+
 const page = readFileSync(join(src, 'play.html'), 'utf8').replace(/\{\{(VERSION|JS)\}\}/g, (_, k) => (k === 'JS' ? js : version))
 writeFileSync(join(repo, 'npm/dna-render/play.html'), page)
 console.log(`✓ assets: build.mjs ${(cli.outputFiles[0].text.length / 1024).toFixed(0)} KB, dna-render.global.js ${(js.length / 1024).toFixed(0)} KB, play.html (dna-render ${version})`)

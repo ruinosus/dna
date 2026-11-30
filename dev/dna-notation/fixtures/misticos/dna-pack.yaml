@@ -1,0 +1,9 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Pack
+metadata:
+  name: pontos
+spec:
+  title: Pontos místicos, de ponta a ponta (dados inventados)
+  uses: [github.com/ruinosus/keepforge/v1]
+  exports:
+    - {file: Pesca/pontos, shape: misticos, to: PescaMisticos.luau, format: luau}

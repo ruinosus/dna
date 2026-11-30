@@ -1,0 +1,16 @@
+# A made-up design document: its systems point at the files of this pack.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Gdd
+metadata:
+  name: jogo
+spec:
+  title: Jogo de pesca (exemplo)
+  pitch: Pescar de jangada entre ilhas e lendas do litoral.
+  pillars: [Pescar é o coração, Nada de sorte paga, O folclore do mar]
+  loop: [lançar, esperar, fisgar, puxar, revelar, colar no álbum]
+  systems:
+    - {id: pesca, name: Pesca, status: done, files: [Pesca/pesca]}
+    - {id: album, name: Álbum por região, status: done, files: [Album/album]}
+    - {id: quests, name: Quests dos moradores, status: planned, files: [Quest/quests]}
+  open:
+    - {question: O farol abre no nível 10 ou 15?, recommended: "10 no teste, 15 no lançamento"}
