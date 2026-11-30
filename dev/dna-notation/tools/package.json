@@ -1,0 +1,18 @@
+{
+  "name": "dna-notation-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the generated parts of the dna-notation skill (its checker, the renderer's global build and its paste-and-see page), and checks and packs the skill.",
+  "scripts": {
+    "assets": "node assets.mjs",
+    "check": "node check.mjs",
+    "zip": "node zip.mjs"
+  },
+  "devDependencies": {
+    "@ruinosus/dna-render": "*",
+    "@ruinosus/keepforge-kinds": "*",
+    "@ruinosus/visual-explainer": "*",
+    "esbuild": "0.24.0",
+    "yaml": "2.6.1"
+  }
+}

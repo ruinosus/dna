@@ -1,0 +1,39 @@
+{
+  "name": "@ruinosus/dna-render",
+  "version": "0.1.0",
+  "description": "Reads a DNA file, checks it against its Kind (every error at once, each with its line) and draws it — like Mermaid in how it behaves, without Mermaid. The Kinds come from packs, such as @ruinosus/keepforge-kinds.",
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs",
+    "./global": "./dist/dna-render.global.js"
+  },
+  "files": [
+    "index.mjs",
+    "dist/",
+    "play.html",
+    "README.md"
+  ],
+  "dependencies": {
+    "yaml": "2.6.1"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "author": "ruinosus",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ruinosus/dna.git",
+    "directory": "npm/dna-render"
+  },
+  "keywords": [
+    "dna",
+    "notation",
+    "yaml",
+    "diagram",
+    "renderer"
+  ],
+  "scripts": {
+    "prepack": "node ../../dev/dna-notation/tools/assets.mjs"
+  }
+}

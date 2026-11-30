@@ -2,7 +2,7 @@
 
 <p align="center"><b>A process, written as files you can check: the way of working, the customer's journey, the incident
 drill, the «what if» simulation, the Copilot Studio agents compared and the solution that puts them together — each
-checked as it is written, and shown as one HTML file that opens offline. Eight Agent Skills for Claude.</b></p>
+checked as it is written, and shown as one HTML file that opens offline. Nine Agent Skills for Claude.</b></p>
 
 <p align="center">
   <img src="dev/visual-explainer/gallery/images/hero.png" alt="An explainer on demand and capacity at the HR help desk, drawn in the business theme" width="760">
@@ -15,7 +15,7 @@ checked as it is written, and shown as one HTML file that opens offline. Eight A
 
 ---
 
-## The eight skills
+## The nine skills
 
 | Skill | Ask for | You get |
 |---|---|---|
@@ -27,6 +27,7 @@ checked as it is written, and shown as one HTML file that opens offline. Eight A
 | [agent-review](dev/agent-review/README.md) | "which of our Copilot Studio agents is off the pattern?" | the agents compared: what repeats, who is off it, the contract, the telemetry, what nobody uses — a map, a workbook to decide in, and an explainer; Node alone, no model |
 | [process-simulation](dev/process-simulation/README.md) | "what if the assistant answered half the HR questions?" | a process to watch: items arriving, queues forming, people and assistants at work, a slider for every control, the ranges of many runs and the scenarios side by side — and, in Claude Code, a mod that checks every `.sim` as it is written |
 | [solution](dev/solution/README.md) | "put our HR self-service together as one solution" | one process seen by every skill: a `.solution.yaml` that names the way, the simulation, the journey, the drill and the agents, checks each with its skill, says which fell behind the way, and makes one page with a tab per piece — with solution accelerators to start from |
+| [dna-notation](dev/dna-notation/README.md) | "write the fishing flow in DNA" | a short `<name>.<kind>.dna.yaml` file — a roundtable's minutes, a player's flow, a quest — checked against its Kind (every error with its line) and drawn like Mermaid, as an offline page or Mermaid text; the renderer is also a library ([@ruinosus/dna-render](npm/dna-render/README.md)) with a paste-and-see page |
 
 Claude picks the skill by what you ask. To call one by name: `/dna:visual-pitch …`.
 
@@ -48,7 +49,7 @@ Elsewhere the skills work without it.
 
 ## Install
 
-**Claude Code** — all eight at once:
+**Claude Code** — all nine at once:
 
 ```
 /plugin marketplace add ruinosus/dna
@@ -65,7 +66,7 @@ copilot plugin marketplace add ruinosus/dna
 copilot plugin install dna@dna
 ```
 
-In Copilot the eight skills work; the mod that checks each recipe as it is written is Claude Code's alone.
+In Copilot the nine skills work; the mod that checks each recipe as it is written is Claude Code's alone.
 
 **claude.ai** — each skill is a zip in the [latest release](https://github.com/ruinosus/dna/releases)
 (`visual-explainer.zip`, `visual-pitch.zip`, …): Settings › Capabilities › Skills › Upload, with code execution on.
@@ -141,7 +142,7 @@ de cima.
 
 ## Develop
 
-The eight skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
+The nine skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
 
 ```
 npm install

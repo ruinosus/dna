@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNA paste and see</title>
+<meta name="generator" content="dna-render {{VERSION}}">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#08182b);--ink:light-dark(#0b1a2c,#e8f1fb);--mut:light-dark(#4a5d72,#9db3c9);--acc:light-dark(#0b7fb0,#5cc3f0);--bad:light-dark(#d93a6a,#ff5c8a);--ok:light-dark(#0f7a52,#4fd69c);--line:light-dark(#dbe3ec,#1d3350);--card:light-dark(#f4f8fc,#0e2238)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:#0a2540;color:#e8f1fb;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#c9dcef;font-size:15px}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{font:600 14px system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:480px;resize:vertical;font:13px/1.5 ui-monospace,Menlo,monospace;background:#0b1d31;color:#d9e8f6;border:1px solid var(--line);border-radius:10px;padding:12px}
+.view{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+#status{font-weight:600;font-size:14px}#status.ok{color:var(--ok)}#status.no{color:var(--bad)}
+details pre{font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--card);border-radius:8px;padding:10px;overflow-x:auto}
+summary{cursor:pointer;color:var(--mut);font-size:14px}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}textarea{min-height:300px}}
+</style></head><body>
+<header><h1>DNA — paste and see</h1><p>Paste a DNA file: it is checked against its Kind and drawn as you type. The link keeps the text: share it.</p></header>
+<main>
+<div><div class="bar"><button data-ex="fluxo">Fluxo</button><button data-ex="quest">Quest</button><button data-ex="bad">Fluxo with errors</button><button id="share">Copy link</button></div>
+<textarea id="src" spellcheck="false" aria-label="DNA text"></textarea></div>
+<div class="view"><div id="status" role="status"></div><div id="out"></div>
+<details><summary>The same drawing as Mermaid (for GitHub)</summary><pre id="mmd"></pre></details></div>
+</main>
+<script>{{JS}}</script>
+<script>
+const EX = {
+fluxo: `apiVersion: github.com/ruinosus/keepforge/v1
+kind: Fluxo
+metadata:
+  name: pescaria
+spec:
+  title: Pescaria
+  start: lancar
+  phases:
+    - {id: lancar, secs: 0.8, input: segurar, camera: {shot: ombro, fov: 70}, next: [espera]}
+    - {id: espera, secs: "3-9", camera: {shot: aberto, fov: 80}, next: [fisgada]}
+    - {id: fisgada, secs: 1.2, input: tocar, camera: {shot: close, fov: 50}, next: [puxar, escapa]}
+    - {id: puxar, secs: "2-6", input: segurar, camera: {shot: close, fov: 50}, next: [captura, escapa]}
+    - {id: captura, secs: 1.5, camera: {shot: aberto, fov: 70}, end: true}
+    - {id: escapa, secs: 1, end: true}
+`,
+quest: `apiVersion: github.com/ruinosus/keepforge/v1
+kind: Quest
+metadata:
+  name: primeira-cioba
+spec:
+  title: Primeira cioba
+  giver: Zé
+  requires: [primeira-pescaria]
+  steps:
+    - {goal: ir, target: recife}
+    - {goal: pescar, target: cioba, count: 3}
+    - {goal: entregar, target: Zé}
+  reward: {xp: 50, coins: 20, item: isca de camarão}
+`,
+bad: `apiVersion: github.com/ruinosus/keepforge/v1
+kind: Fluxo
+metadata:
+  name: pescaria
+spec:
+  title: Pescaria
+  start: lancar
+  phases:
+    - {id: lancar, secs: 0.8, camera: {shot: drone, fov: 70}, next: [espera]}
+    - {id: espera, secs: "3 a 9", next: [fisgda]}
+    - {id: fisgada, secs: 1.2, end: true}
+`}
+const src = document.getElementById('src'), out = document.getElementById('out'), status = document.getElementById('status'), mmd = document.getElementById('mmd')
+function draw () {
+  const r = DNA.render(src.value)
+  out.innerHTML = r.html
+  status.className = r.ok ? 'ok' : 'no'
+  status.textContent = r.ok ? `✓ ${r.kind} checked and drawn` : `✗ ${r.errors.length} error${r.errors.length > 1 ? 's' : ''} — each with its line`
+  mmd.textContent = DNA.toMermaid(src.value) ?? '—'
+}
+function load (t) { src.value = t; draw() }
+const enc = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)))
+const dec = (b) => new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)))
+let fromLink = null
+try { if (location.hash.startsWith('#t=')) fromLink = dec(decodeURIComponent(location.hash.slice(3))) } catch {}
+load(fromLink ?? EX.fluxo)
+src.addEventListener('input', draw)
+for (const b of document.querySelectorAll('[data-ex]')) b.addEventListener('click', () => load(EX[b.dataset.ex]))
+document.getElementById('share').addEventListener('click', async (e) => {
+  const url = `${location.href.split('#')[0]}#t=${encodeURIComponent(enc(src.value))}`
+  history.replaceState(null, '', url)
+  try { await navigator.clipboard.writeText(url); e.target.textContent = 'Link copied' } catch { e.target.textContent = 'Link in the address bar' }
+})
+</script>
+</body></html>

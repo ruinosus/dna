@@ -17,3 +17,5 @@ npm/visual-explainer/scripts/
 npm/visual-explainer/assets/
 npm/visual-explainer/references/
 npm/visual-explainer/LICENSE
+# the dna-render npm package's built files: made by npm run assets -w dev/dna-notation/tools (its prepack makes them)
+npm/dna-render/play.html

@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.7.0 — 2026-11-30
+
+**dna-notation: write in DNA, and see it drawn like Mermaid.** The owner chose DNA as the name of the notation, of
+the runtime and of the packs (the name «Fita» is dropped), `*.dna.yaml` files, and a renderer that behaves like
+Mermaid without using it.
+
+- **A ninth skill, `dna-notation`**: short files with four top keys (`apiVersion`, `kind`, `metadata`, `spec`), named
+  `<metadata.name>.<kind>.dna.yaml`. `scripts/build.mjs --check` refuses with every error at once, each on its line
+  (exit 1): the header, the file name (a bare `.dna` is told), an unknown field, a missing one, a value outside its
+  list or range, and what a schema cannot say (a Fluxo's `next` that names no phase, a phase never reached). Without
+  `--check` it draws each file as an offline page; `--mermaid` gives the same drawing as Mermaid text, for GitHub.
+  `npx @ruinosus/dna dna-notation <file>` runs it.
+- **The renderer is a library, `@ruinosus/dna-render`** (`npm/dna-render`): `check`, `render`, `toMermaid`,
+  `register`/`use`, and `run` for a page (`<pre class="dna">`, a ```` ```dna ```` fence). Its global build
+  (`window.DNA`, with the YAML reader and the Kinds inside, no network) is what the VS Code extension's preview
+  loads, and `play.html` is paste and see, offline, with a link that keeps the text.
+- **The game Kinds are a pack outside the core, `@ruinosus/keepforge-kinds`** (`github.com/ruinosus/keepforge/v1`):
+  Mesa, Fluxo, Quest — their schemas, rules, drawings and Mermaid.
+- **No Python**: the checker is Node, in the skill. The blind test of the names (4 AIs × DNA/Fita × 3 tasks, 30/11),
+  run again by it, gives what the archived runtime gave: 25 of 25 (`dev/dna-notation/teste-cego`). The skill is the
+  variant without the line that keeps genetics away, since that one passed too.
+
 ## 2.6.1 — 2026-11-16
 
 - **way-of-working: the RACI key sits under the matrix.** On the map's Roles tab the key («R leads (the stage's lane)

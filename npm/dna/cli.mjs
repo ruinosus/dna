@@ -14,6 +14,7 @@ const SKILLS = {
   'agent-review': 'compare Copilot Studio agents: patterns, who is off them, what is missing (a folder of cloned agents)',
   'process-simulation': 'simulate a process and ask «what if»: queues, people, assistants and costs (.sim)',
   'solution': 'put a process together as a solution: every piece checked, one page with a tab each (.solution.yaml)',
+  'dna-notation': 'check a DNA file against its Kind — every error with its line — and draw it (<name>.<kind>.dna.yaml)',
 }
 const [skill, ...args] = process.argv.slice(2)
 const build = join(dirname(fileURLToPath(import.meta.url)), 'skills', skill ?? '', 'scripts/build.mjs')

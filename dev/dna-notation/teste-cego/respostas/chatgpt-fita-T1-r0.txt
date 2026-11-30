@@ -1,0 +1,41 @@
+cor-do-barco.mesa.fita.yaml
+
+```yaml
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mesa
+metadata:
+  name: cor-do-barco
+spec:
+  title: Cor do barco do jogador
+  date: "2026-11-30"
+  decision: Qual deve ser a cor padrão do barco do jogador?
+  members:
+    - codex
+    - chatgpt
+    - claude
+  recommendation: Adotar amarelo com faixa azul.
+  agreed:
+    - O barco é de madeira.
+    - A cor do barco muda conforme a skin.
+  diverge:
+    - Os membros divergem sobre a cor padrão do barco.
+    - Claude considera que o verde-água dificulta a visibilidade no mar.
+  positions:
+    - round: 1
+      member: codex
+      summary: Defende azul com faixa branca.
+    - round: 1
+      member: chatgpt
+      summary: Defende verde-água, inspirado nas jangadas.
+    - round: 1
+      member: claude
+      summary: Defende amarelo pela visibilidade à distância no mar.
+      disagree: Rejeita o verde-água por se confundir com a água.
+  facts:
+    - claim: O amarelo tem o maior contraste com a água no Studio.
+      verdict: ok
+      source: "Captura de 30/11/2026 em ~/capturas/barco.png (conferência informada pelo solicitante)."
+  owner:
+    - question: Aprovar o amarelo com faixa azul?
+      recommended: "Sim"
+```

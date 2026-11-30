@@ -1,0 +1,48 @@
+pescaria.fluxo.fita.yaml
+
+```yaml
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Fluxo
+metadata:
+  name: pescaria
+spec:
+  title: Pescaria
+  start: lancamento
+  phases:
+    - id: lancamento
+      secs: 0.8
+      input: Segurar o botão para lançar
+      camera:
+        shot: ombro
+        fov: 70
+      next: [espera]
+    - id: espera
+      secs: "3-9"
+      camera:
+        shot: aberto
+        fov: 80
+      next: [fisgada]
+    - id: fisgada
+      secs: 1.2
+      input: Tocar o botão dentro do prazo para puxar. Se o prazo terminar sem toque, o peixe escapa.
+      camera:
+        shot: close
+        fov: 50
+      next: [puxada, fuga]
+    - id: puxada
+      secs: "2-6"
+      input: Segurar o botão para puxar
+      camera:
+        shot: close
+        fov: 50
+      next: [captura, fuga]
+    - id: captura
+      secs: 1.5
+      camera:
+        shot: aberto
+        fov: 70
+      end: true
+    - id: fuga
+      secs: 1
+      end: true
+```

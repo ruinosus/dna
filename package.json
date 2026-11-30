@@ -5,6 +5,8 @@
   "workspaces": [
     "npm/dna",
     "npm/visual-explainer",
+    "npm/dna-render",
+    "npm/keepforge-kinds",
     "dev/visual-explainer/tools",
     "dev/visual-pitch/tools",
     "dev/incident-drill/tools",
@@ -13,6 +15,7 @@
     "dev/agent-review/tools",
     "dev/process-simulation/tools",
     "dev/solution/tools",
+    "dev/dna-notation/tools",
     "dev/dna/tools"
   ],
   "scripts": {

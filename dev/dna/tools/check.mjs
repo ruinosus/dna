@@ -9,10 +9,10 @@ import { checker, checkOneVersion, runNode, skillFrontmatter } from '@ruinosus/v
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const { expect, done } = checker()
-const SKILLS = ['visual-explainer', 'visual-pitch', 'incident-drill', 'way-of-working', 'service-blueprint', 'agent-review', 'process-simulation', 'solution']
+const SKILLS = ['visual-explainer', 'visual-pitch', 'incident-drill', 'way-of-working', 'service-blueprint', 'agent-review', 'process-simulation', 'solution', 'dna-notation']
 const json = (f) => JSON.parse(readFileSync(join(repo, f), 'utf8'))
 
-expect(readdirSync(join(repo, 'skills')).sort().join() === [...SKILLS].sort().join(), `the plugin has the eight skills (${SKILLS.join(', ')})`)
+expect(readdirSync(join(repo, 'skills')).sort().join() === [...SKILLS].sort().join(), `the plugin has the nine skills (${SKILLS.join(', ')})`)
 checkOneVersion(expect, {
   plugin: json('.claude-plugin/plugin.json').version,
   'npm dna': json('npm/dna/package.json').version,
@@ -22,7 +22,7 @@ checkOneVersion(expect, {
 // The npm package: each skill's build inside, no SKILL.md.
 execFileSync(process.execPath, [join(repo, 'dev/dna/tools/pack.mjs')], { stdio: 'ignore' })
 const packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: join(repo, 'npm/dna'), encoding: 'utf8' }))[0].files.map((f) => f.path)
-expect(SKILLS.every((s) => packed.includes(`skills/${s}/scripts/build.mjs`)) && !packed.some((p) => p.endsWith('SKILL.md')), `npm dna carries the eight builds (${packed.length} files)`)
+expect(SKILLS.every((s) => packed.includes(`skills/${s}/scripts/build.mjs`)) && !packed.some((p) => p.endsWith('SKILL.md')), `npm dna carries the nine builds (${packed.length} files)`)
 
 // The release rules (also run alone by CI): a change to what the plugin ships raises the version, one version in
 // plugin.json, npm/dna and the CHANGELOG, and no plugin nested in dna.
@@ -34,7 +34,7 @@ expect(SKILLS.every((s) => packed.includes(`skills/${s}/scripts/build.mjs`)) && 
 // npx @ruinosus/dna <skill> …: an example of each, drawn.
 const cli = join(repo, 'npm/dna/cli.mjs')
 const none = runNode(cli)
-expect(none.status === 1 && SKILLS.every((s) => none.stderr.includes(s)), 'dna alone lists the eight skills (exit 1)', none.stderr)
+expect(none.status === 1 && SKILLS.every((s) => none.stderr.includes(s)), 'dna alone lists the nine skills (exit 1)', none.stderr)
 const odd = runNode(cli, ['stage-door', 'x.way.yaml'])
 expect(odd.status === 1 && /no skill named «stage-door»/.test(odd.stderr), 'an old or unknown name is told (exit 1)', odd.stderr)
 const ex = (s, f) => join(repo, 'npm/dna/skills', s, f)
@@ -48,6 +48,7 @@ const cases = [
   ['agent-review', [ex('agent-review', 'examples/agents'), '--out', join(work, 'agent-review')]],
   ['process-simulation', [ex('process-simulation', 'examples/hr-help-desk.sim'), '--out', join(work, 'process-simulation')]],
   ['solution', [ex('solution', 'examples/assistant-delivery/assistant-delivery.solution.yaml'), '--out', join(work, 'solution')]],
+  ['dna-notation', [ex('dna-notation', 'examples/pescaria.fluxo.dna.yaml'), '--out', join(work, 'dna-notation')]],
 ]
 for (const [s, args] of cases) {
   mkdirSync(join(work, s))
@@ -145,7 +146,7 @@ for (const [s, args] of cases) {
   const market = JSON.parse(readFileSync(join(repo, '.claude-plugin/marketplace.json'), 'utf8'))
   const said = [market.description, ...market.plugins.map((p) => p.description)].join(' ')
   const missing = SKILLS.filter((s) => !said.includes(s))
-  expect(/^DNA\b/.test(market.description) && /\bEight\b|\beight\b/.test(market.description) && !missing.length, `the marketplace says DNA, eight skills, and names each${missing.length ? ` — not: ${missing.join(', ')}` : ''} (${market.description})`)
+  expect(/^DNA\b/.test(market.description) && /\bNine\b|\bnine\b/.test(market.description) && !missing.length, `the marketplace says DNA, nine skills, and names each${missing.length ? ` — not: ${missing.join(', ')}` : ''} (${market.description})`)
   // the marketplace lists dna alone, at the root, and no plugin is nested in it: claude.ai skips a "./" plugin that
   // holds another .claude-plugin/plugin.json (sibling plugins live in their own repositories)
   expect(market.plugins.length === 1 && market.plugins[0].name === 'dna' && market.plugins[0].source === './' && !existsSync(join(repo, 'plugins')), `the marketplace: dna alone, nothing nested (${market.plugins.map((p) => p.name).join(', ')})`)
