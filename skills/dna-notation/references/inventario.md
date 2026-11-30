@@ -67,6 +67,10 @@ spec:
 - **Nunca cobrir**: `naoCobrir: {motivo: …}`, com `cobertura: nenhuma` e sem `kind`. Serve para saída de ferramenta,
   esquema de save e **dado pessoal**, como ids de testadores, que nunca vão ao DNA. A matriz conta esses à parte, não
   como lacuna.
+- **Código ou comportamento** (câmera, telas, IA): `somenteDocumentar: true`, com `cobertura: nenhuma` e sem `kind`.
+- **Tabelas de dados** (itens, receitas, lojas, textos, flags): em vez de escrever à mão, importe o Config.
+  `npx @ruinosus/dna import src/shared/Config/Itens.luau --out <pasta> --api github.com/<dono>/v1` escreve o Kind e os
+  dados, e confere a ida e a volta. Depois a Mecanica diz `kind:` com o Kind que o importador escreveu.
 
 - **cobertura**: `completa` quando o Kind diz tudo (e então não há lacunas); `parcial` diz o que falta em
   `lacunas`; `nenhuma` quando ainda não foi escrito em DNA ou não há Kind.

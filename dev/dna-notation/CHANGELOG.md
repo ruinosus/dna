@@ -1,5 +1,12 @@
 # Changelog — dna-notation
 
+## 2.11.0 — 2026-11-30
+
+- `--import` (`dna import`): a game's Config.luau → the Kind it declares + its data, then the round trip
+  (`src/import.mjs`, `src/lune.mjs`). Lune's encoder keeps Roblox's types and numeric keys, and says where there is code.
+- `kind: Kind` and `Tabela` (`npm/dna-render/define.mjs`); a folder's declarations are read first.
+- Fixtures, all made up: `fixtures/import` (7 modules) and `fixtures/declarado` (Item and Receita declared, a Tabela).
+
 ## 2.10.0 — 2026-11-30
 
 - New Mecanica fields from the squads' first inventories: `fonte`, `somenteLeitura`, `status`, `hardcoded`, `volume`,

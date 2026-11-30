@@ -66,3 +66,14 @@ node skills/dna-notation/scripts/build.mjs dev/dna-notation/fixtures/inventario 
 npx @ruinosus/dna find pesca dev/dna-notation/fixtures/inventario
 npx @ruinosus/dna matrix dev/dna-notation/fixtures/inventario --out pages      # and pages/coverage-matrix.html
 ```
+
+## Expand without touching DNA (2.11.0)
+
+```
+npx @ruinosus/dna import dev/dna-notation/fixtures/import/Receitas.luau --out x   # a Config → its Kind + its data, then back, compared
+node skills/dna-notation/scripts/build.mjs dev/dna-notation/fixtures/declarado --check   # Kinds a pack declares (kind: Kind), and a Tabela
+```
+
+`npm/dna-render/define.mjs` holds the type language of a declared Kind and the Tabela. The importer and its round trip
+are `src/import.mjs` and `src/lune.mjs`. Proved on the owner's machine with 172 private Config modules of five games:
+133 identical, none different. The rest hold code, `require` other modules or use the engine, and each is told.

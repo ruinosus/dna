@@ -1,0 +1,11 @@
+apiVersion: github.com/exemplo/jogo/v1
+kind: Item
+metadata:
+  name: itens
+spec:
+  title: Itens
+  itens:
+    - {id: madeira, preco: 2, raridade: comum, pilha: 50}
+    - {id: pedra, preco: 3, raridade: comum, pilha: 50}
+    - {id: perola, preco: 120, raridade: raro, pilha: 5}
+    - {id: vara_fibra, preco: 40, raridade: raro}

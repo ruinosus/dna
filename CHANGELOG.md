@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.11.0 — 2026-11-30
+
+**Expand DNA without touching DNA.** The games' inventories proposed about 80 Kinds, and 77% of their mechanics had
+none. Writing those Kinds one at a time by hand would never end, so this release adds three mechanisms instead.
+
+- **Importer, Luau → DNA, with a round trip.** `dna import <Config.luau…>` (or `scripts/build.mjs … --import`) runs
+  a game's data module with lune and infers its shape: lists, ids, maps (recipes by name, costs by item), scalars,
+  required fields, numeric keys, and Roblox's data types (`Color3`, `Vector3`, `UDim2`, `Enum`…). It writes the Kind
+  that shape declares plus a file with the data. It then exports that file back to Luau and compares it with the module
+  value by value. On the owner's machine, across 172 Config modules of five games (private, not in this repository),
+  133 came back identical and none came back different. Of the rest, 24 hold code (a function), 13 `require` another
+  module and 2 use the engine, and the importer says which and where.
+- **A Kind declared in DNA** (`kind: Kind`): a squad declares a Kind in a pack in about 15 lines. It names the Kind and
+  its owner, then its fields, typed (`texto inteiro numero booleano id`, `enum`, `ref Kind.list`, `lista` with its
+  `chave`, `objeto`, `mapa`, Roblox types), with what is required, `min`/`max`, rules (`soma`, `unico`) and the export
+  root. The checker, the pack's references, the drawing and the exporter then work for it, with no change to DNA. A
+  folder's declarations are read before its files.
+- **Tabela**, the generic Kind for a table that needs no Kind of its own (items, prices, a draw with its guarantee,
+  texts, flags): typed `colunas`, `linhas`, `chave`, `constantes` exported on top, rules, and export as a list or a
+  map.
+- **Mecanica: `somenteDocumentar`** for code or behaviour (a camera, a screen, an AI), documented with no Kind. The
+  matrix counts it apart.
+- The checker treats Luau's one empty table as both an empty list and an empty map.
+- `@ruinosus/dna-render` 0.4.0 (`declare`, `define.mjs`, a Kind's `schemaOf`); `@ruinosus/keepforge-kinds` 0.5.0.
+
 ## 2.10.0 — 2026-11-30
 
 **The inventory says what the squads' first inventories needed**, and **npm publishes itself.**

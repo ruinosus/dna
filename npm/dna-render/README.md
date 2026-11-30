@@ -46,7 +46,9 @@ exportPack(files, { file: 'Quest/*', format })   // one export of dna-pack.yaml
 
 - `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, draw?, mermaid?, present?, export?, exportAll? })`
   adds a Kind; `use(pack)` adds a pack's Kinds. `refs` and `ids` are what a file says of the others in a pack.
-- The core has one Kind of its own: `Pack` (`dna-pack.yaml`, `github.com/ruinosus/dna/v1`), a pack's manifest.
+- The core's own Kinds (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
+  declared in DNA: its fields in a small type language, its rules and export; `declare(text)` registers one, and
+  `checkPack` registers a pack's before its other files) and `Tabela` (typed columns and rows). See `define.mjs`.
 - `css` is the drawings' style, for a page made outside a browser.
 - **`play.html`**: paste and see, offline — edit on the left, the drawing and its errors on the right, the Mermaid
   below, a link that keeps the text, and ▶ Present.
