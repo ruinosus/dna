@@ -45,8 +45,17 @@ diff(a, b)                                         // { same, diffs } — two da
 
 - **The core's Kinds** (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
   declared in DNA: typed fields, references, rules, export; see `define.mjs`) and `Table` (typed columns and rows).
-- **Targets**: `registerTarget({ name, extension, serialize(data, { from, version, notes }) })`; `notes` = `{ comments, types }`
-  from an export, for a target that can write them. The core has `json`; an
+- **A Table, further** (2.14–2.17):
+  - a column `ref Table/<name>` points at another Table's rows; `ref <Kind>.<list>` at a Kind's list or map;
+  - `code: {root, files}` and a column `{type: id, inCode: true}`: each value is looked for in the code, when
+    `checkPack` is given `read(root, file)` (a row marked `proposed: true` is not, the code has it not yet);
+  - `export: {as: map, keys: [lang, key], value: text}` files the rows back into a nested map (or `keys: [key],
+    value: value` for a map of scalars); two rows under the same keys are refused;
+  - `export.comments`, `export.types` (`{a.b: text}`, paths of the exported data), `export.header`, `export.order:
+    source | alpha` and `export.name` reach the target as `notes`, for it to write what it can.
+- A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).
+- **Targets**: `registerTarget({ name, extension, serialize(data, { from, version, notes }) })`; `notes` = `{ comments, types, header, order,
+  name }` from an export, for a target that can write them. The core has `json`; an
   engine's target lives in its own package (Roblox's: `@ruinosus/keepforge-roblox`). Godot and Unreal fit the same.
 - **Neutral types** for what an engine has: `color vector2 vector3 measure measure2 range rect pose option namedColor
   gradient curve`, written `{"$color": [r, g, b]}`; a target translates them.
