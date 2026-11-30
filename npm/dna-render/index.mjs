@@ -17,7 +17,7 @@ export const version = '0.7.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
-/** A Kind's name with hyphens between its words (RoundtableAnswer → roundtable-answer): a file name may use it. */
+/** A Kind's name with hyphens between its words (RiskReview → risk-review): a file name may use it. */
 export const kebab = (kind) => String(kind).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -168,7 +168,7 @@ export function check(text, { file } = {}) {
     const m = /^([a-z0-9-]+)\.([a-z0-9-]+)\.dna\.yaml$/.exec(base)
     const want = def && typeof name === 'string' && NAME.test(name) ? `${name}.${kebab(doc.kind)}.dna.yaml` : '<metadata.name>.<kind>.dna.yaml'
     if (!m) errors.push({ line: 1, msg: `file name ${base}: it is ${want}${/\.dna$/.test(base) ? ' (the bare .dna is another format)' : ''}` })
-    // a Kind of several words may also be written with hyphens: RoundtableAnswer → roundtable-answer
+    // a Kind of several words may also be written with hyphens: RiskReview → risk-review
     else if (def && base !== want && base !== `${name}.${doc.kind.toLowerCase()}.dna.yaml`) errors.push({ line: 1, msg: `file name ${base}: it is ${want} (metadata.name, then the kind in lowercase, a hyphen between its words)` })
   }
   if (def) {

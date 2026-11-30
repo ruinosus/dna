@@ -1,7 +1,6 @@
 // Fishing — a game's fishing as data: the rarities and their chances, the fish (where, when, how rare), the rods, the
 // baits and their recipes, the special areas (a mystical spot, a reef) with the rule that opens each, and the fishing
-// level. Shaped after Mar Sem Fim's Config (Pesca3Tempos, PescaVaras, PescaIsca, PescaMisticos, PescaRecife,
-// PescaNivel); `export` gives that shape back.
+// level. `export` gives a game's own shape back.
 import { among, ID, ids, int, list, map, num, obj, str, unique } from './schema.mjs'
 
 const recipe = obj(['station', 'cost'], { station: str, level: int(1), makes: int(1), cost: map(int(1)) })
@@ -16,17 +15,7 @@ const SHAPES = ['all', 'fish-table', 'rods', 'baits', 'mystic-spots', 'level']
 const schema = obj(['title'], {
   title: str,
   game: { type: 'object', additionalProperties: GAME, description: 'per export shape (mystic-spots, level…), the fields only the game reads' },
-  rarities: list(obj(['id', 'chance'], {
-    id: ID, chance: num({ exclusiveMinimum: 0, maximum: 100 }), resistance: num({ minimum: 0, maximum: 1 }), color: list(int(0, { maximum: 255 }), { minItems: 3 }),
-    zoneHalf: num({ exclusiveMinimum: 0, maximum: 1, description: 'the tension bar\'s safe zone: half its width (0–1)' }),
-    zoneSpeed: num({ exclusiveMinimum: 0, description: 'how fast the safe zone moves' }),
-  }), { minItems: 1 }),
-  tension: map(num(), { description: 'the tension bar\'s other numbers (fill, drain, escape…)' }),
-  cast: map(num(), { description: 'the cast meter\'s numbers (speed, sweet spot, upgrades…)' }),
-  mutations: list(obj(['id', 'mult'], {
-    id: ID, name: str, mult: num({ exclusiveMinimum: 0, description: 'what it multiplies the price by' }), chance: num({ exclusiveMinimum: 0, maximum: 100 }),
-    when: obj([], { hour: HOUR, weathers: list(WEATHER, { minItems: 1 }), tides: list(ID, { minItems: 1 }), afterStorm: { type: 'boolean' } }),
-  })),
+  rarities: list(obj(['id', 'chance'], { id: ID, chance: num({ exclusiveMinimum: 0, maximum: 100 }), resistance: num({ minimum: 0, maximum: 1 }), color: list(int(0, { maximum: 255 }), { minItems: 3 }) }), { minItems: 1 }),
   fish: list(obj(['id', 'rarity', 'weight', 'price'], {
     id: ID,
     rarity: { ...ID, description: 'the id of one of the rarities' },
@@ -40,13 +29,7 @@ const schema = obj(['title'], {
   }), { minItems: 1 }),
   rods: list(obj(['id', 'reach', 'zone', 'luck'], { id: ID, reach: num({ exclusiveMinimum: 0 }), zone: num({ minimum: 0 }), luck: num({ minimum: 0 }), level: int(1), recipe })),
   caps: obj([], { reach: num({ exclusiveMinimum: 0 }), zone: num({ minimum: 0 }), luck: num({ minimum: 0 }) }),
-  baits: list(obj(['id', 'boosts'], {
-    id: ID, boosts: map(num({ exclusiveMinimum: 0 })), storm: map(num({ exclusiveMinimum: 0 })), level: int(1), recipe,
-    weather: map(num({ exclusiveMinimum: 0 }), { description: 'a multiplier per weather (clear, fog, storm…)' }),
-    tide: map(num({ exclusiveMinimum: 0 }), { description: 'a multiplier per tide (big, mid, calm…)' }),
-    phases: map(num({ exclusiveMinimum: 0 }), { description: 'a multiplier per phase of the moon' }),
-    cap: num({ exclusiveMinimum: 0, description: 'the most the multipliers add up to' }),
-  })),
+  baits: list(obj(['id', 'boosts'], { id: ID, boosts: map(num({ exclusiveMinimum: 0 })), storm: map(num({ exclusiveMinimum: 0 })), level: int(1), recipe })),
   areas: list(obj(['id', 'center', 'radius'], {
     id: ID,
     type: { type: 'string', enum: ['mystic', 'reef', 'zone'], description: 'a mystical spot, a reef that opens later, or a plain zone' },
@@ -60,8 +43,6 @@ const schema = obj(['title'], {
     when: obj([], { hour: HOUR, weathers: list(WEATHER, { minItems: 1 }), afterStorm: { type: 'boolean' }, baits: list(ID, { minItems: 1 }), crafted: { type: 'boolean' } }),
     pool: list(ID, { minItems: 1 }),
     unlock: obj([], { albumComplete: { type: 'boolean' }, level: int(1) }),
-    marker: obj([], { buoys: int(0), ring: num({ minimum: 0 }), beam: obj([], { width: num({ minimum: 0 }), height: num({ minimum: 0 }) }), near: num({ minimum: 0 }), far: num({ minimum: 0 }) }),
-    refusals: map(str, { description: 'why a cast here is refused: a code and the text key the player is shown' }),
   })),
   level: obj(['max', 'milestones'], { max: int(1), milestones: list(int(1), { minItems: 1 }), xpByRarity: list(int(0)), unlocks: map(int(1)) }),
 })
@@ -70,9 +51,6 @@ function rules(s) {
   const e = []
   const rarities = ids(s.rarities), fish = ids(s.fish), rods = ids(s.rods), baits = ids(s.baits), areas = ids(s.areas)
   const items = [...new Set((s.fish || []).map((f) => f.item).filter(Boolean))]
-  e.push(...unique(s.mutations, ['spec', 'mutations'], 'mutation'))
-  ;(s.areas || []).forEach((a, i) => { if (a.marker && a.marker.near > a.marker.far) e.push({ path: ['spec', 'areas', i, 'marker'], msg: `marker: near ${a.marker.near} is beyond far ${a.marker.far}` }) })
-  ;(s.baits || []).forEach((b, i) => { for (const k of ['weather', 'tide', 'phases']) if (b.cap !== undefined) for (const [w, v] of Object.entries(b[k] || {})) if (v > b.cap) e.push({ path: ['spec', 'baits', i, k, w], msg: `${k} ${w} ×${v} is above the bait's cap ×${b.cap}` }) })
   e.push(...unique(s.rarities, ['spec', 'rarities'], 'rarity'), ...unique(s.fish, ['spec', 'fish'], 'fish'), ...unique(s.rods, ['spec', 'rods'], 'rod'), ...unique(s.baits, ['spec', 'baits'], 'bait'), ...unique(s.areas, ['spec', 'areas'], 'area'))
   const sum = (s.rarities || []).reduce((t, r) => t + (r.chance || 0), 0)
   if (s.rarities && Math.abs(sum - 100) > 1e-6) e.push({ path: ['spec', 'rarities'], msg: `the rarities' chances add up to ${+sum.toFixed(6)}, not 100` })
@@ -135,18 +113,17 @@ function mysticSpots(s) {
       guarantee: top.guarantee === undefined ? a.pity : undefined,
       rule: a.when && { night: night(a.when.hour), weathers: a.when.weathers, afterStorm: a.when.afterStorm, baits: a.when.baits, crafted: a.when.crafted },
       pool: a.pool,
-      marker: a.marker, refusals: a.refusals,
       ...a.game,
     })),
   }
 }
 
-// the game's own shape (Mar Sem Fim's Config): a rarity is a tier number, a fish row says baseWeight, basePrice, packSpecies…
+// the game's own shape: a rarity is a tier number, a fish row says baseWeight, basePrice, packSpecies…
 function exportPesca(s, doc, { shape = 'all' } = {}) {
   if (!SHAPES.includes(shape)) throw new Error(`Fishing exports as ${SHAPES.join(', ')}, not ${shape}`)
   if (shape === 'mystic-spots') return mysticSpots(s)
   const all = exportAll(s)
-  if (shape === 'fish-table') return { rarities: all.rarities, fish: all.fish, mutations: all.mutations, tension: s.tension, ...s.game?.['fish-table'] }
+  if (shape === 'fish-table') return { rarities: all.rarities, fish: all.fish, ...s.game?.['fish-table'] }
   if (shape === 'rods') return { rods: all.rods, caps: all.caps, ...s.game?.rods }
   if (shape === 'baits') return { baits: all.baits.filter((b) => !b.crafted).map(({ crafted, ...b }) => b), crafted: all.baits.filter((b) => b.crafted).map(({ crafted, ...b }) => b), ...s.game?.baits }
   if (shape === 'level') return { ...all.level, ...s.game?.level }
@@ -156,8 +133,7 @@ function exportPesca(s, doc, { shape = 'all' } = {}) {
 function exportAll(s) {
   const tier = Object.fromEntries((s.rarities || []).map((r, i) => [r.id, i + 1]))
   return {
-    rarities: s.rarities?.map((r) => ({ id: r.id, chance: r.chance, color: r.color, resistance: r.resistance, zoneHalf: r.zoneHalf, zoneSpeed: r.zoneSpeed })),
-    mutations: s.mutations?.map((m) => ({ id: m.id, mult: m.mult, chance: m.chance, when: m.when && { night: night(m.when.hour), weathers: m.when.weathers, tides: m.when.tides, afterStorm: m.when.afterStorm } })),
+    rarities: s.rarities?.map((r) => ({ id: r.id, chance: r.chance, color: r.color, resistance: r.resistance })),
     fish: s.fish?.map((f) => ({
       id: f.id, tier: tier[f.rarity], baseWeight: f.weight, basePrice: f.price, packSpecies: f.item, zones: f.zones,
       night: night(f.hour),
@@ -166,7 +142,7 @@ function exportAll(s) {
     })),
     rods: s.rods?.map((r) => ({ id: r.id, reach: r.reach, zone: r.zone, luck: r.luck, minLevel: r.level, recipe: r.recipe && { cost: r.recipe.cost, station: r.recipe.station, level: r.recipe.level } })),
     caps: s.caps,
-    baits: (s.baits || []).map((b) => ({ item: b.id, mult: b.boosts, storm: b.storm, weather: b.weather, tide: b.tide, phases: b.phases, cap: b.cap, minLevel: b.level, crafted: !!b.recipe })),
+    baits: (s.baits || []).map((b) => ({ item: b.id, mult: b.boosts, storm: b.storm, minLevel: b.level, crafted: !!b.recipe })),
     spots: s.areas?.map((a) => ({
       id: a.id, center: a.center, radius: a.radius, boost: a.boost, guarantee: a.pity, nivelMin: a.level, pool: a.pool,
       rule: a.when && { night: night(a.when.hour), weathers: a.when.weathers, afterStorm: a.when.afterStorm, baits: a.when.baits, crafted: a.when.crafted },

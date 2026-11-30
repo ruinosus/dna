@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.1 — 2026-11-30
+
+**The dna plugin stays neutral.** The game Kinds that 2.14.0 added to the deprecated copy (`npm/keepforge-kinds`) are
+taken out again: they live only in the keepforge plugin. The copy is frozen at 2.13.0's game Kinds (0.7.1, its
+comments no longer name a game's files) and leaves with DNA 3.0.0. The core's examples name no game Kind.
+
 ## 2.14.0 — 2026-11-30
 
 **DNA checks against the code.** A Table can say where a game's code is (`code: {root, files}`), and a column marked

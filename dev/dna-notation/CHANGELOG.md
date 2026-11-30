@@ -1,5 +1,10 @@
 # Changelog — dna-notation
 
+## 2.14.1 — 2026-11-30
+
+- `npm/keepforge-kinds` back to 2.13.0's game Kinds and frozen (0.7.1): no Map, Event, Save or the roundtable answer here;
+  no comment names a game's Config.
+
 ## 2.14.0 — 2026-11-30
 
 - `mentions` and `checkPack({ read })` (core); a Table's `code` and `inCode` columns; `--root` reads the code; a file
