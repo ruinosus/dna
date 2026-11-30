@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.17.1 — 2026-11-30
+
+- `npm/dna-render/README.md`: the Table's 2.14–2.17 features. No behaviour changes.
+
 ## 2.17.0 — 2026-11-30
 
 - `export.header`, `export.order`, `export.name` in a Table's and a declared Kind's export, passed in `notes`.

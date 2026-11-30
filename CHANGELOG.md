@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.17.1 — 2026-11-30
+
+- The core's README tells what the Table gained from 2.14 to 2.17 (refs to other Tables, `inCode` and `proposed`,
+  `keys`/`value`, the export's notes for the target) and the hyphen in a Kind's file name. No behaviour changes.
+- `@ruinosus/dna-render` 0.10.1, `@ruinosus/dna` 2.17.1: the first release published to npm by the workflow alone
+  (Trusted Publishing).
+
 ## 2.17.0 — 2026-11-30
 
 - An export may also say its `header` (the text on top of the file), its `order` (`source`, as written, or `alpha`) and
