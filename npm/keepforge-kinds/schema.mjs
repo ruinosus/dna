@@ -5,7 +5,7 @@ export const int = (minimum = 0, more) => ({ type: 'integer', minimum, ...more }
 export const num = (more) => ({ type: 'number', ...more })
 export const list = (items, more) => ({ type: 'array', items, ...more })
 export const obj = (required, properties) => ({ type: 'object', additionalProperties: false, required, properties })
-export const map = (values, more) => ({ type: 'object', additionalProperties: values, ...more })
+export const map = (values) => ({ type: 'object', additionalProperties: values })
 export const ids = (items) => (Array.isArray(items) ? items.map((x) => x?.id).filter((x) => typeof x === 'string') : [])
 const q = JSON.stringify
 

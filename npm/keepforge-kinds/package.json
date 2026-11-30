@@ -1,6 +1,6 @@
 {
   "name": "@ruinosus/keepforge-kinds",
-  "version": "0.8.0",
+  "version": "0.7.1",
   "description": "The game factory's Kinds for DNA (github.com/ruinosus/keepforge/v1): Roundtable, Flow, Quest, Fishing, Album, Gdd, Game and Mechanic — their schemas, the rules a schema cannot say, their drawings and their Mermaid, and the migration of their old names. A pack for @ruinosus/dna-render.",
   "type": "module",
   "exports": {

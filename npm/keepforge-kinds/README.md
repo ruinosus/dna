@@ -1,7 +1,8 @@
 # @ruinosus/keepforge-kinds
 
 > **Moved** to [ruinosus/keepforge](https://github.com/ruinosus/keepforge) (`packages/dna-games/kinds`), which
-> publishes it. This copy only serves DNA 2.x's games alias, and leaves with DNA 3.0.0.
+> publishes it. This copy is **frozen** at 0.7 (DNA 2.13.0's game Kinds): it only serves DNA 2.x's games alias, gets no
+> new Kind, and leaves with DNA 3.0.0. The game Kinds that came after live only in keepforge.
 
 The game factory's Kinds for DNA, under its own namespace (`github.com/ruinosus/keepforge/v1`) — a pack outside DNA's
 core: the schemas are data, the drawings are the pack's own.

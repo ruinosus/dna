@@ -3,7 +3,7 @@
 // checked to be there.
 import { ID, ids, list, obj, str, unique } from './schema.mjs'
 
-const FILE = { type: 'string', pattern: '^[A-Z][A-Za-z]+/[a-z0-9_-]+$', description: '<Kind>/<metadata.name>, e.g. Fishing/mar-sem-fim' }
+const FILE = { type: 'string', pattern: '^[A-Z][A-Za-z]+/[a-z0-9_-]+$', description: '<Kind>/<metadata.name>, e.g. Fishing/sea' }
 const schema = obj(['title', 'pitch', 'pillars'], {
   title: str,
   pitch: str,

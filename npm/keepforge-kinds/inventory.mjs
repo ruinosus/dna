@@ -24,7 +24,7 @@ const Game = {
 }
 
 /** The marks of a Mechanic, as words: what search and the matrix page show and find. */
-export const tags = (s) => [s.via && `via ${s.via}`, s.source && s.source !== 'game' && `source ${s.source}`, s.readOnly && 'readOnly', s.status, s.hardcoded && 'hardcoded', s.generated && 'generated', s.doNotCover && 'doNotCover', s.documentOnly && 'documentOnly', s.volume].filter(Boolean)
+export const tags = (s) => [s.source && s.source !== 'game' && `source ${s.source}`, s.readOnly && 'readOnly', s.status, s.hardcoded && 'hardcoded', s.generated && 'generated', s.doNotCover && 'doNotCover', s.documentOnly && 'documentOnly', s.volume].filter(Boolean)
 
 const Mechanic = {
   // `kind` is required unless the mechanic is never to be covered (doNotCover) or is code (documentOnly): a rule, below
@@ -51,16 +51,11 @@ const Mechanic = {
     generated: { type: 'boolean', description: 'made by a tool (art, a converter): DNA would only read it, or become its source' },
     doNotCover: obj(['reason'], { reason: str }),
     documentOnly: { type: 'boolean', description: 'code or behaviour (a camera, a screen, an AI): documented here, never data' },
-    via: { type: 'string', enum: ['table', 'import'], description: 'said by a Table, or by the Kind the importer wrote from the game\'s Config' },
-    roundTrip: { type: 'string', enum: ['passed', 'failed'], description: 'the importer\'s round trip: DNA → the game\'s format → the same data' },
     extensions: list(obj(['kind', 'fields'], { kind: { type: 'string', pattern: '^[A-Z][A-Za-z]+$' }, fields: list(str, { minItems: 1 }) }), { description: 'the fields an existing Kind needs to say it' }),
   }),
   rules(s) {
     const e = []
     if ((s.summary || '').split('\n').filter((l) => l.trim()).length > 2 || (s.summary || '').length > 240) e.push({ path: ['spec', 'summary'], msg: 'summary: two lines at most (240 characters)' })
-    if (s.roundTrip && !s.via) e.push({ path: ['spec', 'roundTrip'], msg: 'roundTrip is the importer\'s: say via: import (or table)' })
-    if (s.via && s.coverage === 'complete' && s.roundTrip !== 'passed') e.push({ path: ['spec', 'coverage'], msg: `via ${s.via}: complete once the round trip passed (roundTrip: passed)` })
-    if (s.via === 'table' && s.kind && s.kind !== 'Table') e.push({ path: ['spec', 'kind'], msg: `via table: kind is Table, not ${s.kind}` })
     if (s.coverage === 'complete' && (s.gaps || []).length) e.push({ path: ['spec', 'gaps'], msg: 'coverage complete with gaps: one of them is wrong' })
     if (s.coverage !== 'complete' && s.coverage !== 'none' && !(s.gaps || []).length) e.push({ path: ['spec', 'coverage'], msg: 'coverage partial: say what the Kind does not say (gaps)' })
     if (s.proposed && s.coverage === 'complete') e.push({ path: ['spec', 'proposed'], msg: 'a proposed Kind does not exist yet: the coverage cannot be complete' })
@@ -78,7 +73,7 @@ const Mechanic = {
   packRules(s, find, known, docsOf) {
     const e = []
     ;(s.extensions || []).forEach((x, i) => { if (!known.includes(x.kind)) e.push({ path: ['spec', 'extensions', i, 'kind'], msg: `extensions: ${x.kind} is no Kind DNA knows (an extension is for an existing Kind; a new one is kind + proposed)` }) })
-    if (s.kind && !s.proposed && !s.via && !known.includes(s.kind)) e.push({ path: ['spec', 'kind'], msg: `kind ${s.kind}: DNA knows no such Kind (${known.filter((k) => k !== 'Pack').join(', ')}); mark it proposed: true if it is a new one` })
+    if (s.kind && !s.proposed && !known.includes(s.kind)) e.push({ path: ['spec', 'kind'], msg: `kind ${s.kind}: DNA knows no such Kind (${known.filter((k) => k !== 'Pack').join(', ')}); mark it proposed: true if it is a new one` })
     // the games it is shared with: checked when the pack holds the factory (more than one game), not a squad's one folder
     const games = docsOf('Game').map((d) => d.metadata.name)
     if (games.length > 1) (s.sharedWith || []).forEach((g, i) => { if (!games.includes(g)) e.push({ path: ['spec', 'sharedWith', i], msg: `${JSON.stringify(g)}: no Game has this name in the pack (${games.join(', ')})` }) })
