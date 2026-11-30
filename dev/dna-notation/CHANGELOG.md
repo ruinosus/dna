@@ -1,5 +1,11 @@
 # Changelog — dna-notation
 
+## 2.12.0 — 2026-11-30
+
+- `src/lune.mjs` runs each module inside its repository's tree, placed by the Rojo project. Code and engine values are
+  left out and listed. `math.huge` and float32 values come back the same. In `build.mjs --import`, names never collide,
+  and one module's failure does not stop the others. New fixture: `fixtures/import-rojo`, made up.
+
 ## 2.11.0 — 2026-11-30
 
 - `--import` (`dna import`): a game's Config.luau → the Kind it declares + its data, then the round trip

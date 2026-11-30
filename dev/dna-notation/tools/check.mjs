@@ -278,8 +278,13 @@ const packSources = readdirSync(packDir).filter((f) => f.endsWith('.dna.yaml') |
     ok(/tipo: mapa/.test(readFileSync(join(out, 'receitas.kind.dna.yaml'), 'utf8')) && /chave: id/.test(readFileSync(join(out, 'itens.kind.dna.yaml'), 'utf8')) && /\$Color3: \[90, 235, 225\]/.test(readFileSync(join(out, 'visual.visual.dna.yaml'), 'utf8')), 'and it infers maps, keys and Roblox types, written short')
     const both = run(out, '--check')
     ok(both.status === 0 && /12 files/.test(both.stdout), 'what it writes checks as a pack (6 Kinds, 6 files of data)', both.stdout)
+    // 2.12.0: code is left out of the data and told, instead of refusing the module
     const code = run(join(imp, 'Codigo.luau'), '--import', '--out', out)
-    ok(code.status === 1 && /code \(a function\) at \.price: not plain data/.test(code.stdout), 'a Config with code in it is told where (not plain data)', code.stdout)
+    ok(code.status === 0 && /round trip .*✓ the same data/.test(code.stdout) && /left out, not data \(somenteDocumentar\): code \.price/.test(code.stdout) && /Left out, not data .*code at \.price/.test(readFileSync(join(out, 'codigo.kind.dna.yaml'), 'utf8')), 'a Config with code in it: its data imported, the function left out and told where (also in the Kind)', code.stdout)
+    // 2.12.0: a module run where the game places it (its Rojo project): a sibling's require, a shared package's, the engine
+    const rojo = run(join(here, '../fixtures/import-rojo/src/shared/Config/Loja.luau'), '--import', '--out', out)
+    const loja = existsSync(join(out, 'loja.loja.dna.yaml')) ? readFileSync(join(out, 'loja.loja.dna.yaml'), 'utf8') : ''
+    ok(rojo.status === 0 && /round trip .*✓ the same data/.test(rojo.stdout) && /code \.desconto, engine \.servico/.test(rojo.stdout) && /\{id: madeira, preco: 6\}/.test(loja), 'a Config that requires a sibling and a shared package (placed by the Rojo project) and asks the engine for a service imports: the values resolved, code and engine left out and told', rojo.stdout)
   }
 }
 

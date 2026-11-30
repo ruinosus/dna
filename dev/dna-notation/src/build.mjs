@@ -18,11 +18,11 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { check, checkPack, css, declare, esc, exportDoc, exportPack, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
+import { check, checkPack, css, declare, esc, exportDoc, exportPack, known, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 import { names, toDna } from './import.mjs'
 import { find, matrix, matrixPage, matrixText, rows } from './inventory.mjs'
-import { diff, diffText, readData } from './lune.mjs'
+import { diff, diffText, readData, readModule } from './lune.mjs'
 
 use(keepforge)
 const args = process.argv.slice(2)
@@ -44,6 +44,7 @@ if (!targets.length) {
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? (f === 'node_modules' || f.startsWith('.') ? [] : walk(join(d, f))) : [join(d, f)]))
 let bad = 0
 const everything = []
+const taken = new Set() // the names the importer gave in this run
 const page = (doc, text, to) => {
   mkdirSync(dirname(to), { recursive: true })
   writeFileSync(to, `<!doctype html>
@@ -59,11 +60,18 @@ for (const target of targets) {
   if (!existsSync(target)) { console.error(`✗ ${target}: no such file or folder`); bad++; continue }
   if (flag('--import')) {
     // a game's data module -> the Kind it declares + its data; then export it and compare with the module
-    let data
-    try { data = readData(target) } catch (e) { console.log(`✗ ${target}: ${e.message}`); bad++; continue }
-    const n = names(target), name = value('--name') ?? n.name, kindName = value('--kind') ?? n.kindName
+    let mod
+    try { mod = readModule(target) } catch (e) { console.log(`✗ ${target}: ${e.message}`); bad++; continue }
+    const data = mod.value
+    if (data === null || data === undefined || typeof data !== 'object') { console.log(`✗ ${target}: it returns ${data === null || data === undefined ? 'nothing' : `a ${typeof data}`}, not a table of data`); bad++; continue }
+    // a name already taken — a Kind DNA has (Pesca), or a module of the same name in another folder — gets more of a name
+    let n = names(target)
+    if (taken.has(n.name)) n = names(`${basename(dirname(target))}-${basename(target)}`)
+    if (known().includes(n.kindName) && !taken.has(`kind:${n.kindName}`)) n = { ...n, kindName: `${n.kindName}Config` }
+    taken.add(n.name); taken.add(`kind:${n.kindName}`)
+    const name = value('--name') ?? n.name, kindName = value('--kind') ?? n.kindName
     const api = value('--api') ?? 'github.com/ruinosus/jogo/v1'
-    const dna = toDna(data, { name, kindName, api, source: basename(target) })
+    const dna = toDna(data, { name, kindName, api, source: basename(target), code: mod.code, engine: mod.engine })
     const dir = out ?? '.', kindFile = join(dir, `${name}.kind.dna.yaml`), dataFile = join(dir, `${name}.${kindName.toLowerCase()}.dna.yaml`)
     mkdirSync(dir, { recursive: true })
     writeFileSync(kindFile, dna.kind)
@@ -73,10 +81,13 @@ for (const target of targets) {
     for (const e of c.errors) console.log(`✗ ${d.errors.length ? kindFile : dataFile}:${e.line}  ${e.msg}`)
     if (c.errors.length) { bad++; continue }
     const back = join(mkdtempSync(join(tmpdir(), 'dna-roundtrip-')), `${kindName}.luau`)
-    writeFileSync(back, exportDoc(dna.data, { format: 'luau', file: dataFile }).text)
-    const r = diff(readData(back), data)
+    let r
+    // one module that cannot come back is told, and the others still go
+    try { writeFileSync(back, exportDoc(dna.data, { format: 'luau', file: dataFile }).text); r = diff(readData(back), data) } catch (e) { console.log(`✗ ${target}: the way back failed: ${e.message}`); bad++; continue }
     console.log(`✓ ${target} → ${kindFile} (the Kind ${kindName}) + ${dataFile}`)
     console.log(`  round trip (import, export to Luau, compare with ${basename(target)}): ${diffText(r).split('\n').pop()}`)
+    const apart = [...mod.code.map((p) => `code ${p || '(the module)'}`), ...mod.engine.map((p) => `engine ${p || '(the module)'}`)]
+    if (apart.length) console.log(`  left out, not data (somenteDocumentar): ${apart.slice(0, 8).join(', ')}${apart.length > 8 ? ` and ${apart.length - 8} more` : ''}`)
     if (r.diffs.length) { console.log(diffText(r)); bad++ }
     continue
   }

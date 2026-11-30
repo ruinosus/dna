@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.11.0"
+  version: "2.12.0"
 ---
 
 # DNA
@@ -81,8 +81,11 @@ compared with the module, value by value (needs lune; Roblox types such as `Colo
 node scripts/build.mjs <Config.luau>… --import --out <folder> [--api github.com/<owner>/v1]
 ```
 
-A module with code in it (a function) or that `require`s another is told, with where: it is not plain data. Read the
-Kind it writes, rename what needs a better name, and turn ids into references (`ref Item.itens`).
+A module runs where the game places it (its Rojo `default.project.json`, else its folders), so a `require` of a
+sibling or a shared package resolves. What is not data is left out and told with where — code (a function) and the
+engine (`game:GetService…`) — and stays in the game's code (`somenteDocumentar`). A value computed at load (a price
+times a rate) comes in as its result. Read the Kind it writes, rename what needs a better name, and turn ids into
+references (`ref Item.itens`).
 
 **Declare a Kind** in a pack, with no change to DNA — `<name>.kind.dna.yaml`:
 

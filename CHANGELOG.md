@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.12.0 — 2026-11-30
+
+**The importer reaches every Config.** The goal was 95% of each game's Config modules importing; on the owner's
+machine, all 172 modules of five games now come back identical, with none different. In the newest checkout of the
+largest game, 171 of 172 do: the last one needs a newer version of a submodule than that checkout has.
+
+- **`require` resolves.** A module runs where the game places it. Every module of its repository is copied once to a
+  temporary tree that follows the game's Rojo project (`default.project.json`), so `require("./Balance")` and
+  `require("../../Common/X")` find their module as they do in the game. Without a project, the folders are used as
+  they are.
+- **Code and the engine are left out, not refused.** A function, or a value from `game:GetService…`, `workspace` or
+  `script`, is dropped from the data and listed with where. The importer prints the list, and the Kind's description
+  records it as staying in the game's code (`somenteDocumentar`). An empty ColorSequence (built from the engine) is
+  treated the same way.
+- **`math.huge`** travels as infinity: `.inf` in YAML, `math.huge` back in Luau. Before, it came back as `null`.
+- **Float32 noise**: colours are kept to three decimals (0–255) and positions and sizes to four, so a value written
+  back comes back the same.
+- A module named like a Kind DNA already has becomes `<Name>Config`. Two modules with the same name in different
+  folders get their folder's name in front. One module that cannot come back is reported, and the others still go.
+- A value computed when the module loads (a price times a rate) comes in as its result, not as its formula.
+- `@ruinosus/dna-render` 0.4.1 (`math.huge` exported as itself).
+
 ## 2.11.0 — 2026-11-30
 
 **Expand DNA without touching DNA.** The games' inventories proposed about 80 Kinds, and 77% of their mechanics had

@@ -56,7 +56,8 @@ export function infer(values) {
 const star = (t) => (typeof t === 'string' ? (t === 'livre' ? t : `${t}*`) : { ...t, obrigatorio: true })
 
 /** The two DNA files of a module's value: { kind: text, data: text, name, kindName }. */
-export function toDna(value, { name, kindName, api, source }) {
+export function toDna(value, { name, kindName, api, source, code = [], engine = [] }) {
+  const apart = [...code.map((p) => `code at ${p || '(root)'}`), ...engine.map((p) => `the engine at ${p || '(root)'}`)]
   // a root that is a list or a map (its keys are names, not fields) goes under `linhas`, and the export gives it back
   const rootType = infer([value])
   // a module with a `title` of its own goes under `linhas` too: title is every DNA file's own field
@@ -71,7 +72,7 @@ export function toDna(value, { name, kindName, api, source }) {
       title: `${kindName}: inferred from ${source}`,
       nome: kindName,
       dono: api,
-      descricao: `Inferred from ${source} by dna-notation's importer. Read it, rename what needs a better name, mark the required fields and the references (ref Kind…).`,
+      descricao: `Inferred from ${source} by dna-notation's importer. Read it, rename what needs a better name, mark the required fields and the references (ref Kind…).${apart.length ? ` Left out, not data (it stays in the game's code: somenteDocumentar): ${apart.join(', ')}.` : ''}`,
       campos,
       ...(list ? { exporta: { raiz: 'linhas' } } : {}),
     },

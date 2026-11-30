@@ -1,0 +1,10 @@
+{
+  "name": "jogo-exemplo",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Jogo": { "$path": "src/shared" },
+      "Common": { "$path": "lib/common" }
+    }
+  }
+}

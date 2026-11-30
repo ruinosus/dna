@@ -12,7 +12,7 @@
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Tabela } from './define.mjs'
 
-export const version = '0.4.0'
+export const version = '0.4.1'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -260,8 +260,9 @@ const luauKey = (k) => (/^#-?\d+(\.\d+)?$/.test(k) ? `[${k.slice(1)}]` : LUAU_NA
 function luau(v, ind = '') {
   if (v === null || v === undefined) return 'nil'
   if (typeof v === 'string') return JSON.stringify(v)
+  if (typeof v === 'number' && !Number.isFinite(v)) return Number.isNaN(v) ? '0/0' : v > 0 ? 'math.huge' : '-math.huge'
   if (typeof v !== 'object') return String(v)
-  const one = !Array.isArray(v) && Object.keys(v).length === 1 && Object.keys(v)[0]
+  const one =!Array.isArray(v) && Object.keys(v).length === 1 && Object.keys(v)[0]
   if (one && RBX[one]) return RBX[one](v[one])
   const inner = ind + '\t'
   if (Array.isArray(v)) {
