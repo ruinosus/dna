@@ -1,59 +1,56 @@
 # @ruinosus/dna-render
 
-Reads a DNA file, checks it against its Kind and draws it — like Mermaid in how it behaves (a block of text becomes a
-drawing; a broken one says its line), without using Mermaid. The Kinds come from packs, such as
-[@ruinosus/keepforge-kinds](../keepforge-kinds/README.md).
+DNA's core: reads a DNA file, checks it against its Kind and draws it — like Mermaid in how it behaves (a block of text
+becomes a drawing; a broken one says its line), without using Mermaid. It names no engine: Kinds come from packs or
+are declared in DNA, and an engine's file format is a *target* in that engine's own package.
 
 ## In a page, like Mermaid
 
 ```html
 <pre class="dna" data-present>
-apiVersion: github.com/ruinosus/keepforge/v1
-kind: Fluxo
+apiVersion: github.com/ruinosus/dna/v1
+kind: Tabela
 …
 </pre>
 <script src="dna-render.global.js"></script>
 ```
 
-The global script (`dist/dna-render.global.js`: `window.DNA`, with the YAML reader and the keepforge Kinds inside, no
-network) draws every `<pre class="dna">` and `<code class="language-dna">` (a ```` ```dna ```` fence) once the page has
-loaded. `window.DNA_AUTORUN = false` (before the script) or `data-autorun="false"` on the script turns that off;
-`DNA.run()` draws what comes later. `data-present` on a block adds a **▶ Present** button. `dist/demo.html` is exactly
-this: one script tag and one block.
+The global script (`dist/dna-render.global.js`: `window.DNA`, with the YAML reader inside, no network) draws every
+`<pre class="dna">` and `<code class="language-dna">` (a ```` ```dna ```` fence) once the page has loaded.
+`window.DNA_AUTORUN = false` (before the script) or `data-autorun="false"` on the script turns that off; `DNA.run()`
+draws what comes later. `data-present` on a block adds a **▶ Present** button. `dist/demo.html` is exactly this. A pack
+of Kinds adds itself after it (for the factory's games: keepforge's `keepforge-dna.global.js`).
 
 ## Present
 
-`DNA.present(el | text | [{ title, text }])` shows a block full screen as slides: the whole drawing, then one Fluxo
-phase, Quest step, Album page, Pesca rarity or Gdd system at a time, lit and told below. ← → (space, PageUp/PageDown)
-move, **Esc** closes, **F** is full screen, a swipe moves on a phone. It returns `{ show(n), update(blocks), close() }`
-— `update` follows an edit. `DNA.slides(blocks)` builds the same slides without a page, and `DNA.paint(el, slide)`
-draws one into your own frame (the VS Code extension's panel).
+`DNA.present(el | text | [{ title, text }])` shows a block full screen as slides: the whole drawing, then one item at
+a time — a Tabela's row, or what a pack's Kind tells (`present: { items, selector, say }`) — lit and told below. ← →
+(space, PageUp/PageDown) move, **Esc** closes, **F** is full screen, a swipe moves on a phone. It returns
+`{ show(n), update(blocks), close() }`. `DNA.slides(blocks)` builds the same slides without a page, and
+`DNA.paint(el, slide)` draws one into your own frame.
 
 ## In code
 
 ```js
-import { use, check, checkPack, render, toMermaid, exportDoc, exportPack, slides } from '@ruinosus/dna-render'
-import keepforge from '@ruinosus/keepforge-kinds'
+import { check, checkPack, declare, render, exportDoc, exportPack, toDna, diff, registerTarget, use } from '@ruinosus/dna-render'
 
-use(keepforge)
-check(text, { file: 'pescaria.fluxo.dna.yaml' }) // { doc, kind, errors: [{ line, msg }] } — every error at once
-render(text)                                     // { ok, kind, html, errors } — in a page it also adds its CSS, once
-toMermaid(text)                                  // Mermaid text (Fluxo → stateDiagram-v2, Quest → flowchart), or null
-checkPack([{ file, text }, …])                   // { files, errors: [{ file, line, msg }], manifest } — files against each other
-exportDoc(text, { format: 'luau', shape })       // { data, text } — a file as a game's data
-exportPack(files, { file: 'Quest/*', format })   // one export of dna-pack.yaml
+check(text, { file: 'riscos.tabela.dna.yaml' })    // { doc, kind, errors: [{ line, msg }] } — every error at once
+render(text)                                       // { ok, kind, html, errors } — in a page it also adds its CSS, once
+checkPack([{ file, text }, …], { exists })         // { files, errors: [{ file, line, msg }], manifest } — files against each other
+declare(kindText)                                  // registers the Kind a `kind: Kind` file declares
+exportDoc(text, { target: 'json' })                // { data, text } — a file as data, for a target
+toDna(value, { name, kindName, api, source })      // { kind, data } — any data into DNA: its Kind inferred, and its data
+diff(a, b)                                         // { same, diffs } — two data, field by field
 ```
 
-- `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, draw?, mermaid?, present?, export?, exportAll? })`
-  adds a Kind; `use(pack)` adds a pack's Kinds. `refs` and `ids` are what a file says of the others in a pack.
-- The core's own Kinds (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
-  declared in DNA: its fields in a small type language, its rules and export; `declare(text)` registers one, and
-  `checkPack` registers a pack's before its other files) and `Tabela` (typed columns and rows). See `define.mjs`.
-- `css` is the drawings' style, for a page made outside a browser.
-- **`play.html`**: paste and see, offline — edit on the left, the drawing and its errors on the right, the Mermaid
-  below, a link that keeps the text, and ▶ Present.
-
-The drawings keep their classes for whoever builds on them: a Fluxo phase is a `.dna-node` (`.dna-start`,
-`.dna-end`), a Quest step a `.dna-steps li`; the lit item of a slide gets `.dna-lit` inside `.dna-stepping`.
+- **The core's Kinds** (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
+  declared in DNA: typed fields, references, rules, export; see `define.mjs`) and `Tabela` (typed columns and rows).
+- **Targets**: `registerTarget({ name, extension, serialize(data, { from, version }) })`. The core has `json`; an
+  engine's target lives in its own package (Roblox's: `@ruinosus/keepforge-roblox`). Godot and Unreal fit the same.
+- **Neutral types** for what an engine has: `cor vetor2 vetor3 medida medida2 faixa retangulo pose opcao corNomeada
+  gradiente curva`, written `{"$cor": [r, g, b]}`; a target translates them.
+- `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, key?, paths?, draw?, mermaid?, present?,
+  export?, exportAll? })` adds a Kind; `use(pack)` adds a pack's Kinds.
+- `css` is the drawings' style, for a page made outside a browser. **`play.html`**: paste and see, offline.
 
 Built by `npm run assets -w dev/dna-notation/tools` (and by `prepack`).

@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.12.0 — 2026-11-30
+
+**DNA stays neutral, and the games move out.** The `dna` plugin is for work: way-of-working, process-simulation,
+service-blueprint and the rest. The owner's rule is that games and Roblox are not mixed into it. DNA's core now names
+no engine, and everything of the games moved to the **keepforge** plugin (ruinosus/keepforge, `packages/dna-games`
+and the skill `keepforge:dna-jogos`, command `npx @ruinosus/keepforge-dna`).
+
+- **Targets.** DNA's core turns data into a file through a *target* (`registerTarget`). Its own target is `json`;
+  an engine's target lives in that engine's package. Roblox (Luau), with the importer that reads a game's Config, is
+  now `@ruinosus/keepforge-roblox`. Godot and Unreal fit the same interface. A `dna-pack.yaml` export says
+  `target:` (the older `format:` still reads).
+- **Neutral types.** A declared Kind's types for what an engine has are now neutral: `cor`, `vetor2`, `vetor3`,
+  `medida`, `medida2`, `faixa`, `retangulo`, `pose`, `opcao`, `corNomeada`, `gradiente`, `curva`. An
+  engine's target translates them; Roblox's are `Color3`, `UDim2`, `Enum` and so on.
+- **Import any JSON.** The importer moved into the core (`infer`, `toDna`, `diff`). `dna import <data.json>`
+  infers the data's Kind, writes it with the data, then exports it back and compares, value by value.
+- **dna-notation is neutral.** Its examples are a team's: a declared Kind `Decisao`, a `Tabela` of risks and their
+  pack. The paste-and-see page and the demo use a Tabela, and a Tabela presents one row at a time. The global script
+  carries no game Kinds; the keepforge plugin's `keepforge-dna.global.js` adds them to a page.
+- **Until 3.0.0**, the games still answer here, each with a word that they moved: the game Kinds
+  (`github.com/ruinosus/keepforge/v1`) still check, `dna find` and `dna matrix` still run, and a `.luau` file
+  given to `--import` is told where it is read now. The apiVersion and the names do not change, so the files already
+  written keep checking under either plugin.
+- In the keepforge plugin, the importer reads a game's Config where its Rojo project places it, so siblings'
+  `require`s resolve. Code and engine values are left out and listed field by field, and `math.huge` and float32
+  values come back the same. On the owner's machine, all 172 Configs of five games come back identical.
+- `@ruinosus/dna-render` 0.5.0. `@ruinosus/keepforge-kinds` is now published from keepforge, and npm here publishes
+  only `dna-render` and `dna`.
+
 ## 2.11.0 — 2026-11-30
 
 **Expand DNA without touching DNA.** The games' inventories proposed about 80 Kinds, and 77% of their mechanics had

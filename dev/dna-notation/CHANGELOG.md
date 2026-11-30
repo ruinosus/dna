@@ -1,5 +1,13 @@
 # Changelog — dna-notation
 
+## 2.12.0 — 2026-11-30
+
+- Neutral: the core names no engine (targets, its own json; neutral types for an engine's values); the importer
+  takes any JSON (core infer.mjs); the examples, the demo and the paste-and-see page are a team's (a declared Kind, a
+  Tabela), and a Tabela presents a row at a time. The games — their Kinds, the target roblox and its importer, the
+  inventory, the blind test of the names — moved to ruinosus/keepforge (packages/dna-games, skill keepforge:dna-jogos);
+  until 3.0.0 their files still check here and find/matrix still run, with a word that they moved.
+
 ## 2.11.0 — 2026-11-30
 
 - `--import` (`dna import`): a game's Config.luau → the Kind it declares + its data, then the round trip

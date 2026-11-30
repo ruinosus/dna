@@ -12,7 +12,7 @@
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Tabela } from './define.mjs'
 
-export const version = '0.4.0'
+export const version = '0.5.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -32,7 +32,7 @@ export function use(pack) {
 export const known = () => Object.keys(kinds)
 
 // The core's one Kind: a pack's manifest, dna-pack.yaml in the pack's folder — its name, the Kinds' owners it uses
-// (apiVersion), and the files it exports for a game, each as <Kind>/<metadata.name> to a path, in luau or json.
+// (apiVersion), and the files it exports, each as <Kind>/<metadata.name> to a path, for a target (json, or an engine's).
 export const PACK_FILE = 'dna-pack.yaml'
 // a Kind declared in DNA (kind: Kind) and the generic Tabela: ./define.mjs
 register('Kind', KindKind)
@@ -58,11 +58,12 @@ register('Pack', {
       exports: {
         type: 'array',
         items: {
-          type: 'object', additionalProperties: false, required: ['file', 'to', 'format'],
+          type: 'object', additionalProperties: false, required: ['file', 'to'],
           properties: {
             file: { type: 'string', pattern: '^[A-Z][A-Za-z]+/([a-z0-9_-]+|\\*)$', description: '<Kind>/<metadata.name>, or <Kind>/* for every file of the Kind' },
             to: { type: 'string', minLength: 1 },
-            format: { type: 'string', enum: ['luau', 'json'] },
+            target: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'the engine\'s target: json, or one a package registers' },
+            format: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'the older name of target' },
             shape: { type: 'string', minLength: 1, description: "the Kind's export shape (Pesca: misticos, nivel…)" },
           },
         },
@@ -82,7 +83,7 @@ function validate(s, v, path, out) {
     return
   }
   const t = s.type
-  // Luau has one empty table: {} is an empty list and [] an empty map
+  // some engines have one empty table (Lua): {} is an empty list and [] an empty map
   const emptyTable = (Array.isArray(v) && !v.length) || (v !== null && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)
   const typeOk = !t || (t === 'object' ? v !== null && typeof v === 'object' && (!Array.isArray(v) || emptyTable)
     : t === 'array' ? Array.isArray(v) || emptyTable : t === 'integer' ? Number.isInteger(v) : t === 'number' ? typeof v === 'number'
@@ -237,66 +238,43 @@ export function checkPack(sources, { exists } = {}) {
   return { files, errors, manifest }
 }
 
-// ---- export: a file as the data a game reads ---------------------------------------------------------------------
-const LUAU_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
-// Roblox's data types, written as data {"$Color3": [r, g, b]}, back to their constructors
-const n = (xs) => xs.map(String).join(', ')
-const RBX = {
-  $Color3: (a) => `Color3.fromRGB(${n(a)})`,
-  $Vector3: (a) => `Vector3.new(${n(a)})`,
-  $Vector2: (a) => `Vector2.new(${n(a)})`,
-  $UDim: (a) => `UDim.new(${n(a)})`,
-  $UDim2: (a) => `UDim2.new(${n(a)})`,
-  $NumberRange: (a) => `NumberRange.new(${n(a)})`,
-  $Rect: (a) => `Rect.new(${n(a)})`,
-  $CFrame: (a) => `CFrame.new(${n(a)})`,
-  $Enum: (s) => `Enum.${s}`,
-  $BrickColor: (s) => `BrickColor.new(${JSON.stringify(s)})`,
-  $ColorSequence: (ks) => `ColorSequence.new({ ${ks.map(([t, r, g, b]) => `ColorSequenceKeypoint.new(${t}, Color3.fromRGB(${n([r, g, b])}))`).join(', ')} })`,
-  $NumberSequence: (ks) => `NumberSequence.new({ ${ks.map((k) => `NumberSequenceKeypoint.new(${n(k)})`).join(', ')} })`,
-}
-// a key "#5" is the number 5 (a Luau table's numeric key that is not a list's)
-const luauKey = (k) => (/^#-?\d+(\.\d+)?$/.test(k) ? `[${k.slice(1)}]` : LUAU_NAME.test(k) ? k : `[${JSON.stringify(k)}]`)
-function luau(v, ind = '') {
-  if (v === null || v === undefined) return 'nil'
-  if (typeof v === 'string') return JSON.stringify(v)
-  if (typeof v !== 'object') return String(v)
-  const one = !Array.isArray(v) && Object.keys(v).length === 1 && Object.keys(v)[0]
-  if (one && RBX[one]) return RBX[one](v[one])
-  const inner = ind + '\t'
-  if (Array.isArray(v)) {
-    if (!v.length) return '{}'
-    if (v.every((x) => x === null || typeof x !== 'object')) return `{ ${v.map((x) => luau(x)).join(', ')} }`
-    return `{\n${v.map((x) => `${inner}${luau(x, inner)},`).join('\n')}\n${ind}}`
-  }
-  const keys = Object.keys(v).filter((k) => v[k] !== undefined)
-  if (!keys.length) return '{}'
-  return `{\n${keys.map((k) => `${inner}${luauKey(k)} = ${luau(v[k], inner)},`).join('\n')}\n${ind}}`
-}
+// ---- export: a file as the data an engine reads -------------------------------------------------------------------
+// DNA's core knows no engine. A TARGET turns the data into an engine's file: { name, extension, serialize(data,
+// { from, version }) -> text } (and, for an importer, reads one back). The core has `json`, for any engine; an engine's
+// target lives in its own package and registers itself (registerTarget).
+const targets = {}
+export function registerTarget(t) { targets[t.name] = t }
+export const knownTargets = () => Object.keys(targets)
+// JSON has no infinity and no NaN: they travel as text
+const finite = (_, v) => (typeof v === 'number' && !Number.isFinite(v) ? String(v) : v)
+registerTarget({ name: 'json', extension: '.json', serialize: (data) => `${JSON.stringify(data, finite, 2)}\n` })
+// an older dna-pack.yaml says format: the same name as target
+const targetOf = (t) => t ?? 'json'
 
-function serialize(data, format, from) {
-  const head = `GENERATED from ${from} by dna-render ${version}. Edit the DNA, not this file.`
-  return format === 'luau' ? `--!strict\n-- ${head}\nreturn ${luau(data)}\n` : `${JSON.stringify(data, null, 2)}\n`
+function serialize(data, target, from) {
+  const t = targets[targetOf(target)]
+  if (!t) throw new Error(`no target «${targetOf(target)}» here (the targets: ${knownTargets().join(', ')}): an engine's target comes in its own package`)
+  return t.serialize(data, { from, version })
 }
 const dataOf = (doc, shape) => (kinds[doc.kind].export ? kinds[doc.kind].export(doc.spec, doc, { shape }) : doc.spec)
 
-/** A checked file as the game's data: { ok, data, text, errors }. format: 'json' | 'luau'; shape: the Kind's export
- * shape (Pesca: misticos, nivel…). A Kind without `export` gives its spec as it is. */
-export function exportDoc(text, { format = 'json', file, shape } = {}) {
+/** A checked file as an engine's data: { ok, data, text, errors }. target: json (default) or a registered one;
+ * shape: the Kind's export shape. A Kind without `export` gives its spec as it is. */
+export function exportDoc(text, { target, format, file, shape } = {}) {
   const { doc, errors } = check(text, { file })
   if (errors.length) return { ok: false, errors }
   const data = dataOf(doc, shape)
-  return { ok: true, errors: [], data, text: serialize(data, format, file ? String(file).split(/[\\/]/).pop() : `${doc.metadata.name}.${doc.kind.toLowerCase()}.dna.yaml`) }
+  return { ok: true, errors: [], data, text: serialize(data, target ?? format, file ? String(file).split(/[\\/]/).pop() : `${doc.metadata.name}.${doc.kind.toLowerCase()}.dna.yaml`) }
 }
 
-/** One export of dna-pack.yaml ({ file: 'Kind/name' or 'Kind/*', format, shape }) from checkPack's files: { data, text }. */
-export function exportPack(files, { file, format = 'json', shape }) {
+/** One export of dna-pack.yaml ({ file: 'Kind/name' or 'Kind/*', target, shape }) from checkPack's files: { data, text }. */
+export function exportPack(files, { file, target, format, shape }) {
   const [kind, name] = file.split('/')
   const docs = files.filter((f) => f.kind === kind && (name === '*' || f.doc.metadata.name === name)).map((f) => f.doc)
   if (!docs.length) throw new Error(`no ${file} in the pack`)
   const def = kinds[kind]
   const data = name === '*' ? (def.exportAll ? def.exportAll(docs, { shape }) : docs.map((d) => dataOf(d, shape))) : dataOf(docs[0], shape)
-  return { data, text: serialize(data, format, name === '*' ? `every ${kind} of the pack` : `${docs[0].metadata.name}.${kind.toLowerCase()}.dna.yaml`) }
+  return { data, text: serialize(data, target ?? format, name === '*' ? `every ${kind} of the pack` : `${docs[0].metadata.name}.${kind.toLowerCase()}.dna.yaml`) }
 }
 
 export function errorsHtml(errors) {
@@ -449,3 +427,6 @@ export function run({ querySelector = 'pre.dna, code.language-dna' } = {}) {
     host.replaceWith(div)
   }
 }
+
+// any data into DNA (its Kind inferred), and two data compared — whatever engine a target read them from
+export { diff, diffText, infer, names, stringify, toDna } from './infer.mjs'
