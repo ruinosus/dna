@@ -45,7 +45,8 @@ diff(a, b)                                         // { same, diffs } — two da
 
 - **The core's Kinds** (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
   declared in DNA: typed fields, references, rules, export; see `define.mjs`) and `Table` (typed columns and rows).
-- **Targets**: `registerTarget({ name, extension, serialize(data, { from, version }) })`. The core has `json`; an
+- **Targets**: `registerTarget({ name, extension, serialize(data, { from, version, notes }) })`; `notes` = `{ comments, types }`
+  from an export, for a target that can write them. The core has `json`; an
   engine's target lives in its own package (Roblox's: `@ruinosus/keepforge-roblox`). Godot and Unreal fit the same.
 - **Neutral types** for what an engine has: `color vector2 vector3 measure measure2 range rect pose option namedColor
   gradient curve`, written `{"$color": [r, g, b]}`; a target translates them.

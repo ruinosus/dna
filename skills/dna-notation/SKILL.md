@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.15.0"
+  version: "2.16.0"
 ---
 
 # DNA
@@ -101,7 +101,11 @@ spec:
 ```
 
 Also `key` (the column that is a row's id, `id` when there is one), `constants` (single values exported on top),
-`rules` (on `rows.<column>`), `export: {as: list | map}`. A column `ref Table/<name>` points at another Table's rows.
+`rules` (on `rows.<column>`), `export: {as: list | map}`. As a map, `keys: [lang, key]` files each row under those columns
+in order and `value: text` makes the value that column: a map of flags `{darkMode: true}` is `keys: [key], value: value`;
+texts by language `{pt: {hi: oi}}` are `keys: [lang, key], value: text`. `export.comments` and `export.types`
+(`{field: text}`) go to a target that can write them (a comment line, a type annotation); a declared Kind's export takes
+them too. A column `ref Table/<name>` points at another Table's rows.
 
 **The code holds it.** `code: {root: <name>, files: [paths]}` and a column `{type: id, inCode: true}`: each value
 (a flag, a key) must be in one of those files; a row marked `proposed: true` (a `proposed: boolean` column) is not

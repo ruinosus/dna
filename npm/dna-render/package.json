@@ -1,6 +1,6 @@
 {
   "name": "@ruinosus/dna-render",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Reads a DNA file, checks it against its Kind (every error at once, each with its line) and draws it — like Mermaid in how it behaves, without Mermaid. The Kinds come from packs, such as @ruinosus/keepforge-kinds.",
   "type": "module",
   "exports": {

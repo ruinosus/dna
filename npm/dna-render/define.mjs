@@ -135,6 +135,7 @@ export function defineKind(d) {
     // a list with a key, or a map, gives its keys to the other files of the pack
     ids: (s) => Object.fromEntries(top.flatMap(([k, t]) => { const n = normal(t); return n.type === 'list' && n.key && Array.isArray(s[k]) ? [[k, s[k].map((x) => x?.[n.key])]] : n.type === 'map' && s[k] ? [[k, Object.keys(s[k])]] : [] })),
     export(s) { const data = omit(s, ['title', ...(d.export?.omit ?? [])]); return root ? data[root] : data },
+    notes: () => notesFrom(d.export),
     draw: (s, doc, esc) => drawData(s, esc),
   }
 }
@@ -142,6 +143,9 @@ export function defineKind(d) {
 // ---- the core's two Kinds ------------------------------------------------------------------------------------------
 export const CORE = 'github.com/ruinosus/dna/v1'
 const TYPE = { description: `a type: ${TYPES.join(', ')} (see define.mjs)` }
+// what an export says of its fields, for a target that can write it: {path: text}, a path being a.b of the data
+const NOTES = { type: 'object', additionalProperties: { type: 'string' } }
+const notesFrom = (x) => (x?.comments || x?.types ? { comments: x.comments ?? {}, types: x.types ?? {} } : undefined)
 const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' } } } }
 export const KindKind = {
   apiVersion: CORE,
@@ -155,7 +159,7 @@ export const KindKind = {
       description: { type: 'string' },
       fields: { type: 'object', additionalProperties: TYPE },
       rules: RULES,
-      export: { type: 'object', additionalProperties: false, properties: { root: { type: 'string' }, omit: { type: 'array', items: { type: 'string' } } } },
+      export: { type: 'object', additionalProperties: false, properties: { root: { type: 'string' }, omit: { type: 'array', items: { type: 'string' } }, comments: NOTES, types: NOTES } },
     },
   },
   // every type compiles; the rules and the export name fields that are there
@@ -193,7 +197,15 @@ export const Table = {
         properties: { root: { type: 'string', minLength: 1 }, files: { type: 'array', minItems: 1, items: { type: 'string', pattern: '^(?!/)(?!.*\\.\\.)[^\\s]+$' } } },
       },
       rules: RULES,
-      export: { type: 'object', additionalProperties: false, properties: { as: { enum: ['list', 'map'] }, field: { type: 'string' } } },
+      export: {
+        type: 'object', additionalProperties: false,
+        properties: {
+          as: { enum: ['list', 'map'] }, field: { type: 'string' },
+          keys: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'as map: the columns a row is filed under, in order ({lang: {key: …}})' },
+          value: { type: 'string', description: 'as map: the column that is the value (a map of scalars), else the rest of the row' },
+          comments: NOTES, types: NOTES,
+        },
+      },
     },
   },
   // the rows are checked against the columns the file declares
@@ -207,7 +219,11 @@ export const Table = {
     if (key && !s.columns[key]) e.push({ path: ['spec', 'key'], msg: `${key}: no such column` })
     const out = { refs: [], errors: [] }
     walk({ type: 'list', of: { type: 'object', fields: s.columns }, key }, s.rows, ['spec', 'rows'], out)
-    if (s.export?.as === 'map' && !key) e.push({ path: ['spec', 'export'], msg: 'as map: the rows need a key' })
+    const keys = s.export?.keys ?? (key ? [key] : [])
+    if (s.export?.as === 'map' && !keys.length) e.push({ path: ['spec', 'export'], msg: 'as map: the rows need a key (or keys)' })
+    for (const c of [...(s.export?.keys ?? []), ...(s.export?.value ? [s.export.value] : [])]) if (!s.columns[c]) e.push({ path: ['spec', 'export'], msg: `${c}: no such column` })
+    if ((s.export?.keys || s.export?.value) && s.export?.as !== 'map') e.push({ path: ['spec', 'export'], msg: 'keys and value are for as: map' })
+    if (s.export?.keys) { const seen = new Map(); (s.rows ?? []).forEach((r, i) => { const k = JSON.stringify(s.export.keys.map((c) => r?.[c])); if (seen.has(k)) e.push({ path: ['spec', 'rows', i], msg: `${s.export.keys.join(' + ')} ${k} is there twice (row ${seen.get(k) + 1})` }); else seen.set(k, i) }) }
     if (!s.code) for (const [c, t] of Object.entries(s.columns)) if (normal(t).inCode) e.push({ path: ['spec', 'columns', c], msg: `${c} is inCode: say where the code is (code: {root, files})` })
     ;(s.rules ?? []).forEach((r, i) => { if (String(r.sum ?? r.unique).split('.')[0] !== 'rows') e.push({ path: ['spec', 'rules', i], msg: 'a Table\'s rules are on rows.<column>' }) })
     return [...e, ...out.errors, ...(s.rules ?? []).flatMap((r) => rule(r, s))]
@@ -217,10 +233,13 @@ export const Table = {
   mentions: (s) => (!s.code ? [] : Object.entries(s.columns ?? {}).filter(([, t]) => { try { return normal(t).inCode } catch { return false } })
     // a row marked proposed: true is not in the code yet: it is not looked for
     .flatMap(([c]) => (s.rows ?? []).flatMap((r, i) => (typeof r?.[c] === 'string' && r.proposed !== true ? [{ path: ['spec', 'rows', i, c], root: s.code.root, files: s.code.files, word: r[c] }] : [])))),
+  notes: (s) => notesFrom(s.export),
   ids: (s) => { const key = s.key ?? (s.columns?.id ? 'id' : undefined); return key ? { rows: (s.rows ?? []).map((x) => x?.[key]) } : {} },
   export(s) {
     const key = s.key ?? (s.columns.id ? 'id' : undefined)
-    const rows = s.export?.as === 'map' ? Object.fromEntries(s.rows.map((x) => [x[key], omit(x, [key])])) : s.rows
+    const keys = s.export?.keys ?? [key], value = s.export?.value
+    const filed = () => { const m = {}; for (const x of s.rows) { let at = m; keys.slice(0, -1).forEach((k) => { at = at[x[k]] ??= {} }); at[x[keys.at(-1)]] = value ? x[value] : omit(x, keys) } return m }
+    const rows = s.export?.as === 'map' ? filed() : s.rows
     return s.constants ? { ...s.constants, [s.export?.field ?? 'rows']: rows } : rows
   },
   draw: (s, doc, esc) => drawData({ title: s.title, ...(s.constants ?? {}), [s.of ?? 'rows']: s.rows }, esc),

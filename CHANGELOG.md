@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.16.0 — 2026-11-30
+
+- **A Table as a map of scalars or a nested map.** `export: {as: map, keys: [...], value: <column>}` files each row
+  under its key columns in order and takes one column as the value: a map of flags `{darkMode: true}`, texts by
+  language `{pt: {hi: oi}}`. Two rows under the same keys are refused.
+- **Comments and types for the target.** A Table's or a declared Kind's `export.comments` and `export.types`
+  (`{field: text}`) reach the target (`notes`), which writes them if it can. The core names no engine.
+- `@ruinosus/dna-render` 0.9.0.
+
 ## 2.15.0 — 2026-11-30
 
 - **A row the code does not have yet.** In a Table whose column is `inCode`, a row marked `proposed: true` (a

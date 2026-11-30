@@ -4,7 +4,7 @@
 // browser the global script draws at load and presents. And, until 3.0.0, the games' parts that moved to the keepforge
 // plugin still answer here, with a word that they moved.
 import { checkSkillMd } from '@ruinosus/visual-explainer/kit/tools/checks.mjs'
-import { check, checkPack, exportDoc, knownTargets, migrate, slides, use } from '@ruinosus/dna-render'
+import { check, checkPack, exportDoc, knownTargets, migrate, registerTarget, slides, use } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -200,6 +200,20 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   const data = 'apiVersion: github.com/example/team/v1\nkind: RiskReview\nmetadata:\n  name: q4\nspec:\n  title: Q4\n  verdict: fine\n'
   const two = (file) => checkPack([{ file: 'risk-review.kind.dna.yaml', text: kind }, { file, text: data }]).errors
   ok(!two('q4.risk-review.dna.yaml').length && !two('q4.riskreview.dna.yaml').length && two('q4.risk.dna.yaml').some((e) => /it is q4\.risk-review\.dna\.yaml/.test(e.msg)), 'a Kind of several words names its files with a hyphen between them (q4.risk-review.dna.yaml; the joined form still reads)')
+}
+
+// 2.16.0 — a Table exported as a map of scalars or a nested map; what the export says of its fields reaches the target
+{
+  const T = (rows, exp, cols) => `apiVersion: github.com/ruinosus/dna/v1\nkind: Table\nmetadata:\n  name: t\nspec:\n  title: T\n  columns: ${cols}\n  rows: ${rows}\n  export: ${exp}\n`
+  const flags = exportDoc(T('[{key: darkMode, value: true}, {key: newCheckout, value: false}]', '{as: map, keys: [key], value: value}', '{key: id*, value: boolean*}'), { target: 'json' })
+  ok(flags.ok && JSON.stringify(flags.data) === '{"darkMode":true,"newCheckout":false}', 'a Table exported as a map of scalars (keys: [key], value: value): {darkMode: true, …}', JSON.stringify(flags.data ?? flags.errors))
+  const texts = exportDoc(T('[{lang: pt, key: hi, text: oi}, {lang: en, key: hi, text: hello}, {lang: pt, key: bye, text: tchau}]', '{as: map, keys: [lang, key], value: text}', '{lang: text*, key: text*, text: text*}'), { target: 'json' })
+  ok(texts.ok && JSON.stringify(texts.data) === '{"pt":{"hi":"oi","bye":"tchau"},"en":{"hi":"hello"}}', 'and as a nested map (keys: [lang, key], value: text): {pt: {hi: oi}, en: {hi: hello}}', JSON.stringify(texts.data ?? texts.errors))
+  ok(check(T('[{lang: pt, key: hi, text: oi}, {lang: pt, key: hi, text: ola}]', '{as: map, keys: [lang, key], value: text}', '{lang: text*, key: text*, text: text*}')).errors.some((e) => /lang \+ key \["pt","hi"\] is there twice/.test(e.msg)), 'two rows filed under the same keys are refused')
+  ok(check(T('[{key: a, value: true}]', '{as: list, value: value}', '{key: id*, value: boolean*}')).errors.some((e) => /keys and value are for as: map/.test(e.msg)), 'keys and value without as: map are told')
+  registerTarget({ name: 'notes-echo', serialize: (data, o) => JSON.stringify(o.notes ?? null) })
+  const echo = exportDoc(T('[{key: a, value: true}]', '{as: map, keys: [key], value: value, comments: {a: the a flag}, types: {a: boolean}}', '{key: id*, value: boolean*}'), { target: 'notes-echo' })
+  ok(echo.ok && echo.text === '{"comments":{"a":"the a flag"},"types":{"a":"boolean"}}', 'the export\'s comments and types reach the target (notes), for it to write if it can', echo.text)
 }
 
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
