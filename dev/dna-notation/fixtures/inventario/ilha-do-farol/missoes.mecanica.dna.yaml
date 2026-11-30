@@ -1,0 +1,15 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mecanica
+metadata:
+  name: missoes
+spec:
+  title: Missões do porto
+  jogo: ilha-do-farol
+  area: quest
+  resumo: A cadeia de missões do capitão, cada uma contada por um evento do jogo.
+  onde: [src/Config/Missoes.luau]
+  entradas: 6
+  campos: [id, event, filter, goal, xp, shells, teaches]
+  kind: Quest
+  cobertura: completa
+  dono: squad-farol

@@ -1,5 +1,11 @@
 # Changelog — dna-notation
 
+## 2.9.0 — 2026-11-30
+
+- The games' inventory: the Jogo and Mecanica Kinds, checked against the pack and (with `--root`) the game's repository;
+  `--find` and `--matrix` (and `npx @ruinosus/dna find|matrix`), the offline `coverage-matrix.html`; the squad's guide
+  `references/inventario.md`. The fixtures (`fixtures/inventario`) are made up.
+
 ## 2.8.0 — 2026-11-30
 
 - From the gaps the game platform found writing a real game in DNA: Quest with `event`, `filter`, `shells`,

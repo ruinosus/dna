@@ -6,6 +6,7 @@
 import Album from './album.mjs'
 import Gdd from './gdd.mjs'
 import Pesca from './pesca.mjs'
+import Inventario from './inventario.mjs'
 
 const ID = { type: 'string', pattern: '^[a-z0-9-]+$' }
 const str = { type: 'string', minLength: 1 }
@@ -153,4 +154,4 @@ const Quest = {
   },
 }
 
-export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Mesa, Fluxo, Quest, Pesca, Album, Gdd } }
+export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Mesa, Fluxo, Quest, Pesca, Album, Gdd, ...Inventario } }

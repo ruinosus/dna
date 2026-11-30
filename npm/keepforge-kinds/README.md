@@ -11,6 +11,8 @@ core: the schemas are data, the drawings are the pack's own.
 | `Pesca` | a game's fishing: rarities and chances, fish by zone and hour, rods, baits and recipes, special areas with their rule, the fishing level | a table by rarity, cards · a rarity | by shape: `all`, `pesca3tempos`, `varas`, `isca`, `misticos`, `nivel` |
 | `Album` | a sticker album: pages by region, stickers numbered by order, hints, rewards, tabs that open later | pages of stickers · a page | the album's pages |
 | `Gdd` | a design document: pitch, pillars, loop, systems pointing at the pack's files, open questions | pillars, loop, systems · a system | its spec |
+| `Jogo` | a game of the factory: repository, state, owning squad, base, data folders | a card | its spec |
+| `Mecanica` | one mechanic of a game: area, where it lives (`onde`), the Kind that says it, coverage, gaps, owner, shared with | a card with its coverage | its spec |
 
 What a schema cannot say is checked too: a Fluxo's `next` names a phase and every phase is reached; a Pesca's chances
 add up to 100, its rods stay under the caps, its milestones rise, every id is there once; an Album's species are each

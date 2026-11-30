@@ -1,0 +1,13 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mecanica
+metadata:
+  name: peixes
+spec:
+  title: Pesca na largada
+  jogo: barco-veloz
+  area: pesca
+  resumo: Os peixes que o jogador pega entre as corridas.
+  onde: [src/data/peixes.json]
+  kind: Pesca
+  cobertura: nenhuma
+  lacunas: [ainda não escrito em DNA]

@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.8.0"
+  version: "2.9.0"
 ---
 
 # DNA
@@ -148,6 +148,34 @@ Every part is optional but `title`: a file may hold only the areas, whose fish a
 | `loop` | the moves the player repeats, at least 2 |
 | `systems` | list of `{id*, name*, status*: idea \| planned \| building \| done, files: ["<Kind>/<metadata.name>"]}` |
 | `open` | list of `{question*, recommended*}` |
+
+### Jogo and Mecanica — the inventory of a game, written by the squad that owns it
+The factory searches every game in one language: each game is a `Jogo`, and each of its mechanics (or sets of data)
+is one `Mecanica` file saying where it lives, which Kind says it and how much. Step by step for a squad:
+`references/inventario.md`.
+
+| Jogo field | type |
+|---|---|
+| `title`*, `repo`*, `squad`* | the game's name, its repository (`owner/name`), the squad that owns it |
+| `state`* | `ativo \| pausado \| prototipo` |
+| `private`, `base`, `data` | the repository is private; what it is built on; its data folders |
+
+| Mecanica field | type |
+|---|---|
+| `title`*, `jogo`* | a name; the `metadata.name` of its Jogo |
+| `area`* | `pesca receita construcao coleta combate economia progressao npc quest interface clima mapa save flags monetizacao texto som arte` |
+| `resumo`* | two lines at most |
+| `onde`* | the files, from the root of the game's repository (checked with `--root <jogo>=<folder>`) |
+| `kind`*, `proposto` | the DNA Kind that says it; `proposto: true` for a Kind that does not exist yet |
+| `cobertura`* | `nenhuma \| parcial \| completa`; `parcial` lists its `lacunas`, `completa` has none |
+| `entradas`, `campos`, `lacunas`, `exporta`, `dono`, `compartilhada` | how many entries; main fields; what the Kind does not say; the file it exports; the owning squad; the other games that share it |
+
+A Mecanica's name is unique inside its game. Across games:
+
+```
+npx @ruinosus/dna find <text | area | Kind | coverage> <folder…>   # the mechanics that have it
+npx @ruinosus/dna matrix <folder…> [--out <dir>]                   # areas and Kinds × games, and coverage-matrix.html
+```
 
 ## Example
 
