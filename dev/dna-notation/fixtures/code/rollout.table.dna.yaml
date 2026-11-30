@@ -1,0 +1,16 @@
+# A Table that points at another Table's rows: each step rolls out a flag of «flags». (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Table
+metadata:
+  name: rollout
+spec:
+  title: Rollout plan
+  of: Step
+  columns:
+    id: id*
+    flag: ref Table/flags*
+    percent: {type: integer, min: 0, max: 100, required: true}
+  rows:
+    - {id: s1, flag: newCheckout, percent: 10}
+    - {id: s2, flag: newCheckout, percent: 100}
+    - {id: s3, flag: darkMode, percent: 50}

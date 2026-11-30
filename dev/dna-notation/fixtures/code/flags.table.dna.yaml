@@ -1,0 +1,15 @@
+# A Table whose ids are the shop's feature flags: each one must be in the shop's code. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Table
+metadata:
+  name: flags
+spec:
+  title: Feature flags
+  of: Flag
+  code: {root: shop, files: [src/flags.js]}
+  columns:
+    id: {type: id, inCode: true, required: true}
+    owner: text*
+  rows:
+    - {id: newCheckout, owner: Ana}
+    - {id: darkMode, owner: Bruno}

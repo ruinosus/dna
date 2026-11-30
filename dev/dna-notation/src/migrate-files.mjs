@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { parse } from 'yaml'
-import { migrate, PACK_FILE } from '@ruinosus/dna-render'
+import { kebab, migrate, PACK_FILE } from '@ruinosus/dna-render'
 
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? (f === 'node_modules' || f.startsWith('.') ? [] : walk(join(d, f))) : [join(d, f)]))
 
@@ -22,7 +22,7 @@ export function migrateFiles(input) {
     let doc
     try { doc = parse(r.text) } catch { continue }
     const kind = String(doc?.kind ?? '').toLowerCase()
-    if (m && kind && m[2] !== kind) {
+    if (m && kind && m[2] !== kind && m[2] !== kebab(doc.kind)) {
       const to = join(dirname(f), `${m[1]}.${kind}.dna.yaml`)
       renameSync(f, to)
       renamed.push([f, to])
