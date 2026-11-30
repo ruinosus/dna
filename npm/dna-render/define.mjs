@@ -13,7 +13,8 @@
 //   {type: map, of: <type>, key: <ref type>}                      an object whose keys are ids, each value of a type
 //   {type: integer, min: 0, max: 100, required: true, description: …}
 //   {type: text, inCode: true}                                    (a Table's column) each value is a word the game's code
-//                                                                 holds, in one of the Table's code.files
+//                                                                 holds, in one of the Table's code.files (a row with
+//                                                                 proposed: true is not in the code yet, and not looked for)
 const SCALAR = { text: { type: 'string' }, integer: { type: 'integer' }, number: { type: 'number' }, boolean: { type: 'boolean' }, id: { type: 'string', pattern: '^[A-Za-z0-9_.-]+$' }, any: {} }
 // The values an engine has and plain data has not, under neutral names — written {"$color": [r, g, b]}: an engine's
 // target translates each to its own.
@@ -214,7 +215,8 @@ export const Table = {
   refs(s) { const out = { refs: [], errors: [] }; try { walk({ type: 'list', of: { type: 'object', fields: s.columns } }, s.rows, ['spec', 'rows'], out) } catch {} return out.refs },
   // each value of an inCode column: a word the game's code must hold
   mentions: (s) => (!s.code ? [] : Object.entries(s.columns ?? {}).filter(([, t]) => { try { return normal(t).inCode } catch { return false } })
-    .flatMap(([c]) => (s.rows ?? []).flatMap((r, i) => (typeof r?.[c] === 'string' ? [{ path: ['spec', 'rows', i, c], root: s.code.root, files: s.code.files, word: r[c] }] : [])))),
+    // a row marked proposed: true is not in the code yet: it is not looked for
+    .flatMap(([c]) => (s.rows ?? []).flatMap((r, i) => (typeof r?.[c] === 'string' && r.proposed !== true ? [{ path: ['spec', 'rows', i, c], root: s.code.root, files: s.code.files, word: r[c] }] : [])))),
   ids: (s) => { const key = s.key ?? (s.columns?.id ? 'id' : undefined); return key ? { rows: (s.rows ?? []).map((x) => x?.[key]) } : {} },
   export(s) {
     const key = s.key ?? (s.columns.id ? 'id' : undefined)
