@@ -53,7 +53,20 @@ spec:
   exporta: src/shared/Config/Peixes.luau
   dono: squad-do-jogo
   compartilhada: [outro-jogo]      # outros jogos que usam a mesma mecânica
+  fonte: jogo             # jogo | base | ferramenta: de quem é o dado
+  status: proposta        # proposta | aprovado: os números ainda são (p)?
+  extensoes:              # campos que um Kind existente precisa para dizer tudo
+    - {kind: Pesca, campos: [mutations, zoneHalf]}
 ```
+
+- **Dado da base** (um kit em que o jogo foi feito, somente leitura): `fonte: base` e `somenteLeitura: true`. Uma
+  mudança vira um patch, e o jogo lê um espelho, que vai em `exporta`.
+- **Constante no código**, fora do Config: `hardcoded: true`. É a primeira coisa a mover para dado.
+- **Grande ou gerado**: `volume: "126 flags"` diz o tamanho, e `gerado: true` diz que uma ferramenta gera aquilo (a
+  arte, um conversor).
+- **Nunca cobrir**: `naoCobrir: {motivo: …}`, com `cobertura: nenhuma` e sem `kind`. Serve para saída de ferramenta,
+  esquema de save e **dado pessoal**, como ids de testadores, que nunca vão ao DNA. A matriz conta esses à parte, não
+  como lacuna.
 
 - **cobertura**: `completa` quando o Kind diz tudo (e então não há lacunas); `parcial` diz o que falta em
   `lacunas`; `nenhuma` quando ainda não foi escrito em DNA ou não há Kind.

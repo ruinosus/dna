@@ -25,3 +25,14 @@ every pull request (`.github/workflows/release-rules.yml`):
 - Claude Code: `/plugin marketplace update dna`, then `/reload-plugins` (or a new session).
 - claude.ai: sync the `dna` marketplace in the plugin settings.
 - A page made before the fix (a `map.html`, an explainer) does not change by itself: make it again.
+
+## npm, without a token
+
+Every GitHub release runs `.github/workflows/publish-npm.yml`, which publishes `@ruinosus/dna-render`,
+`@ruinosus/keepforge-kinds` and `@ruinosus/dna` when their version is not on npm yet (`dev/dna/tools/publish.mjs`;
+`--dry-run` to see what it would do). It uses npm's **Trusted Publishing**: GitHub proves to npm which repository and
+workflow are running (OIDC), so there is no token in the repository and no one-time code. Once, for each package,
+on npmjs.com: the package › Settings › **Trusted Publisher** › GitHub Actions — organization or user `ruinosus`,
+repository `dna`, workflow `publish-npm.yml`, environment empty. Then set the repository variable
+`NPM_TRUSTED_PUBLISHING` to `true` (GitHub › Settings › Secrets and variables › Actions › Variables): until then the
+job is skipped. `@ruinosus/visual-explainer` is not in it (its build needs sources that are not in this repository).

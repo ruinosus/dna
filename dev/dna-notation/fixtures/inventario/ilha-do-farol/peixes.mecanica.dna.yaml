@@ -16,3 +16,5 @@ spec:
   exporta: src/Config/Peixes.luau
   dono: squad-farol
   compartilhada: [barco-veloz]
+  extensoes:
+    - {kind: Pesca, campos: [mutations, zoneHalf, zoneSpeed]}

@@ -23,8 +23,12 @@ const Jogo = {
   draw: (s, doc, esc) => `<div class="dna-title">${esc(s.title)}</div><div class="dna-mut"><code>${esc(s.repo)}</code>${s.private ? ' · 🔒' : ''} · ${esc(s.state)} · ${esc(s.squad)}${s.base ? ` · ${esc(s.base)}` : ''}</div>${s.data ? `<div>${s.data.map((d) => `<span class="dna-chip">${esc(d)}</span>`).join(' ')}</div>` : ''}`,
 }
 
+/** The flags of a Mecanica, as words: what search and the matrix page show and find. */
+export const tags = (s) => [s.fonte && s.fonte !== 'jogo' && `fonte ${s.fonte}`, s.somenteLeitura && 'somenteLeitura', s.status, s.hardcoded && 'hardcoded', s.gerado && 'gerado', s.naoCobrir && 'naoCobrir', s.volume].filter(Boolean)
+
 const Mecanica = {
-  schema: obj(['title', 'jogo', 'area', 'resumo', 'onde', 'kind', 'cobertura'], {
+  // `kind` is required unless the mechanic is never to be covered (naoCobrir): a rule, below
+  schema: obj(['title', 'jogo', 'area', 'resumo', 'onde', 'cobertura'], {
     title: str,
     jogo: NAME,
     area: { type: 'string', enum: AREAS },
@@ -39,6 +43,15 @@ const Mecanica = {
     exporta: str,
     dono: str,
     compartilhada: list(NAME, { description: 'the other games (Jogo names) that share it' }),
+    // 2.10.0, from the squads' first inventories
+    fonte: { type: 'string', enum: ['jogo', 'base', 'ferramenta'], description: 'whose data it is: the game, the base it is built on, or a tool' },
+    somenteLeitura: { type: 'boolean', description: 'the game cannot change it (a base read-only: a change is a patch, the game reads a mirror)' },
+    status: { type: 'string', enum: ['proposta', 'aprovado'], description: 'its numbers are a proposal (p) or approved' },
+    hardcoded: { type: 'boolean', description: 'constants in code, outside the data: to move to data first' },
+    volume: { ...str, description: 'its size in words: "126 flags", "~770 keys per language", "11k lines"' },
+    gerado: { type: 'boolean', description: 'made by a tool (art, a converter): DNA would only read it, or become its source' },
+    naoCobrir: obj(['motivo'], { motivo: str }),
+    extensoes: list(obj(['kind', 'campos'], { kind: { type: 'string', pattern: '^[A-Z][A-Za-z]+$' }, campos: list(str, { minItems: 1 }) }), { description: 'the fields an existing Kind needs to say it' }),
   }),
   rules(s) {
     const e = []
@@ -46,6 +59,10 @@ const Mecanica = {
     if (s.cobertura === 'completa' && (s.lacunas || []).length) e.push({ path: ['spec', 'lacunas'], msg: 'cobertura completa with lacunas: one of them is wrong' })
     if (s.cobertura !== 'completa' && s.cobertura !== 'nenhuma' && !(s.lacunas || []).length) e.push({ path: ['spec', 'cobertura'], msg: 'cobertura parcial: say what the Kind does not say (lacunas)' })
     if (s.proposto && s.cobertura === 'completa') e.push({ path: ['spec', 'proposto'], msg: 'a proposed Kind does not exist yet: the cobertura cannot be completa' })
+    if (!s.kind && !s.naoCobrir) e.push({ path: ['spec'], msg: '`kind` is missing: the DNA Kind that says it (or naoCobrir: {motivo} when it is never to be covered)' })
+    if (s.naoCobrir && s.cobertura !== 'nenhuma') e.push({ path: ['spec', 'cobertura'], msg: 'naoCobrir: a mechanic never to be covered has cobertura nenhuma' })
+    if (s.naoCobrir && (s.extensoes || []).length) e.push({ path: ['spec', 'extensoes'], msg: 'naoCobrir with extensoes: one of them is wrong' })
+    if (s.somenteLeitura && s.fonte === 'jogo') e.push({ path: ['spec', 'somenteLeitura'], msg: 'somenteLeitura with fonte jogo: the game owns its data; read-only is a base\'s or a tool\'s' })
     if ((s.compartilhada || []).includes(s.jogo)) e.push({ path: ['spec', 'compartilhada'], msg: `compartilhada names its own game ${s.jogo}` })
     return e
   },
@@ -55,7 +72,8 @@ const Mecanica = {
   packRules(s, find, known, docsOf) {
     const e = []
     // the Kind is one DNA knows, unless it is proposed
-    if (!s.proposto && !known.includes(s.kind)) e.push({ path: ['spec', 'kind'], msg: `kind ${s.kind}: DNA knows no such Kind (${known.filter((k) => k !== 'Pack').join(', ')}); mark it proposto: true if it is a new one` })
+    ;(s.extensoes || []).forEach((x, i) => { if (!known.includes(x.kind)) e.push({ path: ['spec', 'extensoes', i, 'kind'], msg: `extensoes: ${x.kind} is no Kind DNA knows (an extension is for an existing Kind; a new one is kind + proposto)` }) })
+    if (s.kind && !s.proposto && !known.includes(s.kind)) e.push({ path: ['spec', 'kind'], msg: `kind ${s.kind}: DNA knows no such Kind (${known.filter((k) => k !== 'Pack').join(', ')}); mark it proposto: true if it is a new one` })
     // the games it is shared with: checked when the pack holds the factory (more than one game), not a squad's one folder
     const games = docsOf('Jogo').map((d) => d.metadata.name)
     if (games.length > 1) (s.compartilhada || []).forEach((g, i) => { if (!games.includes(g)) e.push({ path: ['spec', 'compartilhada', i], msg: `${JSON.stringify(g)}: no Jogo has this name in the pack (${games.join(', ')})` }) })
@@ -63,8 +81,9 @@ const Mecanica = {
   },
   // the files of `onde`, from the root of the game (checked when that root is given)
   paths: (s) => s.onde.map((file, i) => ({ path: ['spec', 'onde', i], root: s.jogo, file })),
-  draw: (s, doc, esc) => `<div class="dna-title">${esc(s.title)}</div><div class="dna-mut">${esc(s.jogo)} · ${esc(s.area)} · <b>${esc(s.kind)}</b>${s.proposto ? ' (proposed)' : ''} · <span class="dna-cov dna-cov-${esc(s.cobertura)}">${esc(s.cobertura)}</span></div><p>${esc(s.resumo)}</p>`
-    + `<div>${s.onde.map((o) => `<code class="dna-chip">${esc(o)}</code>`).join(' ')}</div>${s.lacunas?.length ? `<h4 class="dna-h">Gaps</h4><ul>${s.lacunas.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`,
+  draw: (s, doc, esc) => `<div class="dna-title">${esc(s.title)}</div><div class="dna-mut">${esc(s.jogo)} · ${esc(s.area)} · <b>${esc(s.kind ?? '—')}</b>${s.proposto ? ' (proposed)' : ''} · <span class="dna-cov dna-cov-${esc(s.cobertura)}">${esc(s.cobertura)}</span>${tags(s).map((t) => ` · ${esc(t)}`).join('')}</div><p>${esc(s.resumo)}</p>${s.naoCobrir ? `<p class="dna-mut">Not to be covered: ${esc(s.naoCobrir.motivo)}</p>` : ''}`
+    + `<div>${s.onde.map((o) => `<code class="dna-chip">${esc(o)}</code>`).join(' ')}</div>${s.lacunas?.length ? `<h4 class="dna-h">Gaps</h4><ul>${s.lacunas.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`
+    + `${s.extensoes?.length ? `<h4 class="dna-h">Extensions</h4><ul>${s.extensoes.map((x) => `<li><b>${esc(x.kind)}</b>: ${esc(x.campos.join(', '))}</li>`).join('')}</ul>` : ''}`,
 }
 
 export default { Jogo, Mecanica }

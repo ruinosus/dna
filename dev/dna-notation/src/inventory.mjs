@@ -1,50 +1,56 @@
 // The inventory across games: every Mecanica of the packs given, searched (find) or crossed into a matrix of areas
 // (and Kinds) by game, each cell the coverage of what that game has there. Used by build.mjs --find / --matrix.
+import { tags } from '@ruinosus/keepforge-kinds/inventario.mjs'
+
 const COVERAGE = ['nenhuma', 'parcial', 'completa']
 const MARK = { completa: '●', parcial: '◐', nenhuma: '○' }
 
 /** The Mecanica files as rows (and each game's Jogo). */
 export function rows(files) {
   const games = Object.fromEntries(files.filter((f) => f.kind === 'Jogo').map((f) => [f.doc.metadata.name, f.doc.spec]))
-  const out = files.filter((f) => f.kind === 'Mecanica').map((f) => ({ ...f.doc.spec, id: f.doc.metadata.name, file: f.file }))
+  const out = files.filter((f) => f.kind === 'Mecanica').map((f) => ({ ...f.doc.spec, kind: f.doc.spec.kind ?? '', id: f.doc.metadata.name, file: f.file, tags: tags(f.doc.spec) }))
   return { games, rows: out }
 }
 
 /** A text, an area, a Kind, a coverage or a game: the rows that have it. */
 export function find(list, query) {
   const q = query.toLowerCase()
-  const exact = list.filter((r) => [r.area, r.kind.toLowerCase(), r.cobertura, r.jogo].includes(q))
+  const exact = list.filter((r) => [r.area, r.kind.toLowerCase(), r.cobertura, r.jogo, ...r.tags.map((t) => t.toLowerCase())].includes(q))
   if (exact.length) return exact
   // a word that starts with the text: «vento» finds «vento», not «evento»
   const word = new RegExp(`(^|[^\\p{L}\\p{N}])${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'iu')
-  return list.filter((r) => [r.id, r.title, r.resumo, r.kind, r.area, r.jogo, r.exporta, r.dono, ...(r.campos || []), ...(r.lacunas || []), ...r.onde].some((x) => word.test(String(x ?? ''))))
+  return list.filter((r) => [r.id, r.title, r.resumo, r.kind, r.area, r.jogo, r.exporta, r.dono, r.naoCobrir?.motivo, ...(r.campos || []), ...(r.lacunas || []), ...r.onde, ...r.tags, ...(r.extensoes || []).flatMap((x) => [x.kind, ...x.campos])].some((x) => word.test(String(x ?? ''))))
 }
 
 // a cell: every row of it complete → completa; every one none → nenhuma; else parcial
 const cell = (rs) => (!rs.length ? null : rs.every((r) => r.cobertura === 'completa') ? 'completa' : rs.every((r) => r.cobertura === 'nenhuma') ? 'nenhuma' : 'parcial')
 
 /** { games: [names], byArea: [[area, {game: {cov, n}}]], byKind: [...] } */
-export function matrix(list, gameNames) {
-  const games = [...new Set([...gameNames, ...list.map((r) => r.jogo)])].sort()
+export function matrix(all, gameNames) {
+  const games = [...new Set([...gameNames, ...all.map((r) => r.jogo)])].sort()
+  const list = all.filter((r) => !r.naoCobrir) // what is never to be covered is counted apart, not as a gap
+  const count = (g, f) => all.filter((r) => r.jogo === g && f(r)).length
+  const apart = Object.fromEntries(games.map((g) => [g, { naoCobrir: count(g, (r) => r.naoCobrir), hardcoded: count(g, (r) => r.hardcoded), somenteLeitura: count(g, (r) => r.somenteLeitura), proposta: count(g, (r) => r.status === 'proposta'), extensoes: count(g, (r) => r.extensoes?.length) }]))
   const cross = (key) => [...new Set(list.map((r) => (key === 'kind' ? `${r.kind}${r.proposto ? '*' : ''}` : r[key])))].sort().map((k) => [k, Object.fromEntries(games.map((g) => {
     const rs = list.filter((r) => r.jogo === g && (key === 'kind' ? `${r.kind}${r.proposto ? '*' : ''}` : r[key]) === k)
     return [g, { cov: cell(rs), n: rs.length }]
   }))])
-  return { games, byArea: cross('area'), byKind: cross('kind') }
+  return { games, byArea: cross('area'), byKind: cross('kind'), apart }
 }
 
 export function matrixText(m) {
   const w = Math.max(14, ...m.byArea.map(([a]) => a.length), ...m.byKind.map(([k]) => k.length)) + 2
   const head = (title) => `${title.padEnd(w)}${m.games.map((g) => g.slice(0, 14).padEnd(16)).join('')}`
   const line = ([k, cells]) => `${k.padEnd(w)}${m.games.map((g) => (cells[g].cov ? `${MARK[cells[g].cov]} ${cells[g].cov} ${cells[g].n}` : '·').padEnd(16)).join('')}`
-  return [head('area'), ...m.byArea.map(line), '', head('kind'), ...m.byKind.map(line), '', `● completa  ◐ parcial  ○ nenhuma  · nothing   (* a proposed Kind)`].join('\n')
+  const flags = ['hardcoded', 'somenteLeitura', 'proposta', 'extensoes', 'naoCobrir'].map((k) => `${k.padEnd(w)}${m.games.map((g) => String(m.apart[g][k] || '·').padEnd(16)).join('')}`)
+  return [head('area'), ...m.byArea.map(line), '', head('kind'), ...m.byKind.map(line), '', head('marks'), ...flags, '', `● completa  ◐ parcial  ○ nenhuma  · nothing   (* a proposed Kind; naoCobrir is counted apart, not in the cells)`].join('\n')
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
 /** The matrix as one offline page, with a filter (text, coverage, game) that redraws it and lists the mechanics. */
 export function matrixPage(list, gameNames, { version }) {
-  const data = JSON.stringify({ rows: list.map(({ id, title, jogo, area, kind, proposto, cobertura, resumo, onde, lacunas, file }) => ({ id, title, jogo, area, kind, proposto, cobertura, resumo, onde, lacunas, file })), games: gameNames }).replace(/</g, '\\u003c')
+  const data = JSON.stringify({ rows: list.map(({ id, title, jogo, area, kind, proposto, cobertura, resumo, onde, lacunas, file, tags: t, extensoes, naoCobrir }) => ({ id, title, jogo, area, kind, proposto, cobertura, resumo, onde, lacunas, file, tags: t, extensoes, naoCobrir: naoCobrir?.motivo })), games: gameNames }).replace(/</g, '\\u003c')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coverage matrix</title><meta name="generator" content="dna-notation ${esc(version)}">
@@ -80,7 +86,7 @@ const cell = (rs) => !rs.length ? null : rs.every((r) => r.cobertura === 'comple
 function shown () {
   const t = q.value.trim().toLowerCase()
   return D.rows.filter((r) => (!cov.value || r.cobertura === cov.value) && (!game.value || r.jogo === game.value)
-    && (!t || [r.id, r.title, r.resumo, r.kind, r.area, r.jogo, ...(r.lacunas || []), ...r.onde].some((x) => String(x ?? '').toLowerCase().includes(t))))
+    && (!t || [r.id, r.title, r.resumo, r.kind, r.area, r.jogo, r.naoCobrir, ...(r.lacunas || []), ...r.onde, ...r.tags, ...(r.extensoes || []).flatMap((x) => [x.kind, ...x.campos])].some((x) => String(x ?? '').toLowerCase().includes(t))))
 }
 function table (el, rs, key, label) {
   const keys = [...new Set(rs.map(key))].sort()
@@ -92,11 +98,11 @@ function table (el, rs, key, label) {
 }
 function draw () {
   const rs = shown()
-  table(document.getElementById('area'), rs, (r) => r.area, 'area')
-  table(document.getElementById('kind'), rs, kindOf, 'kind')
+  table(document.getElementById('area'), rs.filter((r) => !r.naoCobrir), (r) => r.area, 'area')
+  table(document.getElementById('kind'), rs.filter((r) => !r.naoCobrir), kindOf, 'kind')
   const list = pick ? rs.filter((r) => r.jogo === pick[2] && (pick[0] === 'area' ? r.area : kindOf(r)) === pick[1]) : rs
   document.getElementById('count').textContent = list.length + ' mechanic' + (list.length === 1 ? '' : 's') + (pick ? ' · ' + pick[2] + ' · ' + pick[1] : '')
-  document.getElementById('list').innerHTML = list.map((r) => '<div class="m"><b>' + E(r.title) + '</b><small>' + E(r.jogo) + ' · ' + E(r.area) + ' · ' + E(kindOf(r)) + ' · </small><span class="' + r.cobertura + '">' + r.cobertura + '</span><p>' + E(r.resumo) + '</p><code>' + r.onde.map(E).join(' · ') + '</code>' + (r.lacunas?.length ? '<ul>' + r.lacunas.map((l) => '<li>' + E(l) + '</li>').join('') + '</ul>' : '') + '</div>').join('') || '<p class="empty">No mechanic.</p>'
+  document.getElementById('list').innerHTML = list.map((r) => '<div class="m"><b>' + E(r.title) + '</b><small>' + E(r.jogo) + ' · ' + E(r.area) + ' · ' + E(kindOf(r)) + ' · </small><span class="' + r.cobertura + '">' + r.cobertura + '</span>' + (r.tags.length ? ' <small>· ' + r.tags.map(E).join(' · ') + '</small>' : '') + '<p>' + E(r.resumo) + '</p>' + (r.naoCobrir ? '<p><small>not to be covered: ' + E(r.naoCobrir) + '</small></p>' : '') + '<code>' + r.onde.map(E).join(' · ') + '</code>' + (r.lacunas?.length ? '<ul>' + r.lacunas.map((l) => '<li>' + E(l) + '</li>').join('') + '</ul>' : '') + (r.extensoes?.length ? '<ul>' + r.extensoes.map((x) => '<li><b>' + E(x.kind) + '</b> + ' + x.campos.map(E).join(', ') + '</li>').join('') + '</ul>' : '') + '</div>').join('') || '<p class="empty">No mechanic.</p>'
 }
 for (const el of [q, cov, game]) el.addEventListener('input', () => { pick = null; draw() })
 document.addEventListener('click', (e) => { const c = e.target.closest('td[data-k]'); if (!c) return; const p = c.dataset.k.split('|'); pick = pick && pick.join() === p.join() ? null : p; draw() })

@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.9.0"
+  version: "2.10.0"
 ---
 
 # DNA
@@ -169,6 +169,12 @@ is one `Mecanica` file saying where it lives, which Kind says it and how much. S
 | `kind`*, `proposto` | the DNA Kind that says it; `proposto: true` for a Kind that does not exist yet |
 | `cobertura`* | `nenhuma \| parcial \| completa`; `parcial` lists its `lacunas`, `completa` has none |
 | `entradas`, `campos`, `lacunas`, `exporta`, `dono`, `compartilhada` | how many entries; main fields; what the Kind does not say; the file it exports; the owning squad; the other games that share it |
+| `fonte`, `somenteLeitura` | whose data: `jogo \| base \| ferramenta`; the game cannot change it (a base's: a change is a patch, the game reads a mirror) |
+| `status` | `proposta \| aprovado`: its numbers are a proposal or approved |
+| `hardcoded` | constants in code, outside the data: to move to data first |
+| `volume`, `gerado` | its size in words (`"126 flags"`); made by a tool (DNA would read it, or become its source) |
+| `naoCobrir` | `{motivo*}`: never to be covered (a tool's output, a save schema, personal data); then `cobertura: nenhuma` and no `kind` |
+| `extensoes` | the fields an existing Kind needs to say it: `[{kind*, campos*: [...]}]` |
 
 A Mecanica's name is unique inside its game. Across games:
 

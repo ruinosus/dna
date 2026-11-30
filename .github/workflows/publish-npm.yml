@@ -1,0 +1,27 @@
+# Every GitHub release publishes to npm the packages whose version is not there yet, with npm's Trusted Publishing:
+# GitHub proves to npm that this workflow of this repository is running (OIDC), so there is no token in the
+# repository, no secret and no one-time code. Each package lists ruinosus/dna and this file (publish-npm.yml) as its
+# trusted publisher on npmjs.com (Settings › Trusted Publisher), once. Until the owner sets the repository variable
+# NPM_TRUSTED_PUBLISHING to true (after that), the job is skipped instead of failing.
+name: publish to npm
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # the OIDC token npm checks
+jobs:
+  publish:
+    if: vars.NPM_TRUSTED_PUBLISHING == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted Publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci --ignore-scripts
+      - run: node dev/dna/tools/publish.mjs
