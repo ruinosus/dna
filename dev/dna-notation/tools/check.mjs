@@ -3,10 +3,10 @@
 // .dna are said; the generated files are up to date with src/ and the packages; and the blind test of the names, run
 // again by this checker, gives what the Python runtime gave (resultados.csv).
 import { checkSkillMd } from '@ruinosus/visual-explainer/kit/tools/checks.mjs'
-import { check, use } from '@ruinosus/dna-render'
+import { check, checkPack, exportDoc, slides, use } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -62,7 +62,7 @@ const quest = readFileSync(join(skill, 'examples/primeira-cioba.quest.dna.yaml')
 const cases = [
   ['the header out of order', quest.replace(/^kind: Quest\n/m, '').replace(/^metadata:/m, 'kind: Quest\nmetadata:').replace('apiVersion: github.com/ruinosus/keepforge/v1\n', '') + 'apiVersion: github.com/ruinosus/keepforge/v1\n', /the top keys are apiVersion, kind, metadata, spec, in this order/],
   ['another apiVersion', quest.replace('keepforge/v1', 'keepforge/v2'), /apiVersion "github\.com\/ruinosus\/keepforge\/v2": Quest is github\.com\/ruinosus\/keepforge\/v1/],
-  ['an unknown kind', quest.replace('kind: Quest', 'kind: Missao'), /kind "Missao": unknown \(the Kinds: Mesa, Fluxo, Quest\)/],
+  ['an unknown kind', quest.replace('kind: Quest', 'kind: Missao'), /kind "Missao": unknown \(the Kinds: .*Mesa, Fluxo, Quest/],
   ['a name in capitals', quest.replace('name: primeira-cioba', 'name: Primeira_Cioba'), /metadata\.name: lowercase/],
   ['a goal outside its list', quest.replace('goal: pescar', 'goal: nadar'), /"nadar" is not one of ir, falar, pescar, coletar, entregar/],
   ['broken YAML', quest.replace('spec:', 'spec: [') , /^YAML: /],
@@ -78,6 +78,104 @@ ok(!check(quest, { file: 'primeira-cioba.quest.dna.yaml' }).errors.length, 'the 
 {
   const r = spawnSync(process.execPath, [join(here, '../teste-cego/rerun.mjs')], { encoding: 'utf8' })
   ok(r.status === 0, `the blind test, again in Node: ${r.stdout.trim().split('\n').pop()}`, r.stdout + r.stderr)
+}
+
+// 2.8.0 — a pack: its files checked against each other, its exports, and the export against the game's real module
+const packDir = join(here, '../fixtures/pack')
+const packSources = readdirSync(packDir).filter((f) => f.endsWith('.dna.yaml') || f === 'dna-pack.yaml').map((f) => ({ file: f, text: readFileSync(join(packDir, f), 'utf8') }))
+{
+  const r = checkPack(packSources)
+  ok(!r.errors.length && r.manifest?.metadata.name === 'jogo-de-pesca' && ['Pesca', 'Album', 'Quest', 'Gdd'].every((k) => r.files.some((f) => f.kind === k)), 'the sample pack (Pesca, Album, Quest, Gdd and dna-pack.yaml) checks clean, its files against each other', JSON.stringify(r.errors))
+  const cli = run(packDir, '--check')
+  ok(cli.status === 0 && /4 files of the pack jogo-de-pesca/.test(cli.stdout), 'build.mjs <folder> --check checks a pack', cli.stdout + cli.stderr)
+}
+{
+  // each of these breaks what one file says of another, and is told on its file and line
+  const edit = (file, from, to) => packSources.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const cases = [
+    ['an album species that is no fish of the Pesca', edit('album.album.dna.yaml', 'species: [garoupa, caranguejo_azul]', 'species: [garoupa, cioba]'), 'album.album.dna.yaml', /"cioba": not one of the fish of pesca/],
+    ['a fish on a page whose zones it never bites in', edit('album.album.dna.yaml', 'species: [lambari, sardinha, atum]', 'species: [lambari, sardinha, atum, garoupa]').map((s) => (s.file === 'album.album.dna.yaml' ? { ...s, text: s.text.replace('species: [garoupa, caranguejo_azul]', 'species: [caranguejo_azul]') } : s)), 'album.album.dna.yaml', /garoupa bites in Reef, Wreckage: none of the page's zones \(OpenSea\)/],
+    ['a quest that requires one not in the pack', edit('quests.quest.dna.yaml', '  giver: Pescador', '  giver: Pescador\n  requires: [quest-que-nao-existe]'), 'quests.quest.dna.yaml', /"quest-que-nao-existe": no Quest has this name/],
+    ['a quest that asks to fish what no Pesca has', edit('quests.quest.dna.yaml', 'target: atum', 'target: cioba'), 'quests.quest.dna.yaml', /"cioba": not one of the fish of any Pesca/],
+    ['a design system pointing at a file not there', edit('jogo.gdd.dna.yaml', 'files: [Quest/quests]', 'files: [Fluxo/pescaria]'), 'jogo.gdd.dna.yaml', /"pescaria": no Fluxo has this name/],
+    ['a mystical spot asking for a bait that is not one', edit('pesca.pesca.dna.yaml', 'baits: [isca_luz, raw_tuna]', 'baits: [isca_luz, isca_fantasma]'), 'pesca.pesca.dna.yaml', /"isca_fantasma" is not a bait/],
+    ['an export of a file not in the pack', edit('dna-pack.yaml', 'Album/album', 'Album/outro'), 'dna-pack.yaml', /"outro": no Album has this name/],
+    ['a file of an apiVersion the pack does not use', edit('dna-pack.yaml', 'uses: [github.com/ruinosus/keepforge/v1]', 'uses: [github.com/ruinosus/outro/v1]'), 'album.album.dna.yaml', /the pack jogo-de-pesca uses github\.com\/ruinosus\/outro\/v1/],
+  ]
+  for (const [what, sources, file, want] of cases) {
+    const { errors } = checkPack(sources)
+    ok(errors.some((e) => e.file === file && want.test(e.msg) && e.line > 1), `${what} is refused on its file and line`, JSON.stringify(errors))
+  }
+}
+{
+  // the rules a Pesca's schema cannot say
+  const pesca = readFileSync(join(packDir, 'pesca.pesca.dna.yaml'), 'utf8')
+  const cases = [
+    ['chances that do not add up to 100', pesca.replace('chance: 60,', 'chance: 50,'), /chances add up to 90, not 100/],
+    ['a fish of a rarity that is not there', pesca.replace('rarity: rare, weight: 8', 'rarity: raro, weight: 8'), /rarity "raro" is not one of/],
+    ['a rod above the caps', pesca.replace('reach: 1.5, zone: 0.25', 'reach: 1.9, zone: 0.25'), /reach 1\.9 is above the cap 1\.5/],
+    ['milestones out of order', pesca.replace('milestones: [1, 5, 10, 15', 'milestones: [1, 10, 5, 15'), /milestone 5 is not above 10/],
+    ['an unlock of nothing there', pesca.replace('recife: 15}', 'farol_velho: 15}'), /unlocks "farol_velho": not a rod, a bait or an area/],
+    ['a bait boosting what is no fish', pesca.replace('boosts: {mackerel: 1.5}', 'boosts: {cioba: 1.5}'), /boosts "cioba": neither a fish nor the item of one/],
+    ['a fish twice', pesca.replace('{id: sardinha,', '{id: lambari,'), /fish "lambari" is there twice/],
+  ]
+  for (const [what, text, want] of cases) ok(check(text).errors.some((e) => want.test(e.msg) && e.line > 1), `a Pesca with ${what} is refused with its line`, JSON.stringify(check(text).errors))
+}
+{
+  // the quest the game counts: an event, its filter, the shells and the skill it teaches (Mar Sem Fim's Config/Quests)
+  const q = `apiVersion: github.com/ruinosus/keepforge/v1\nkind: Quest\nmetadata:\n  name: iron\nspec:\n  title: Ferro\n  giver: Ferreiro\n  steps:\n    - {goal: minerar, target: IronOre, count: 4, event: NodeDepleted, filter: {nodeType: IronOre}}\n  reward: {xp: 120, shells: 25, teaches: charge}\n`
+  const r = exportDoc(q, { format: 'json' })
+  ok(r.ok && JSON.stringify(r.data) === JSON.stringify({ id: 'iron', event: 'NodeDepleted', filter: { nodeType: 'IronOre' }, goal: 4, xp: 120, shells: 25, teaches: 'charge' }), 'a Quest with an event, a filter, shells and a skill exports as the game\'s row', JSON.stringify(r.data ?? r.errors))
+  ok(check(q.replace(', event: NodeDepleted', '')).errors.some((e) => /needs the step's `event`/.test(e.msg)), 'a filter without its event is refused')
+}
+{
+  // the end-to-end case: the two mystical spots in DNA → exported → the same data as the game's PescaMisticos.luau
+  const out = mkdtempSync(join(tmpdir(), 'dna-notation-export-'))
+  const exp = run(join(here, '../fixtures/misticos'), '--export', '--out', out)
+  const luau = join(out, 'PescaMisticos.luau')
+  ok(exp.status === 0 && existsSync(luau) && readFileSync(luau, 'utf8').startsWith('--!strict\n-- GENERATED from pontos.pesca.dna.yaml'), 'a pack exports what its dna-pack.yaml lists (PescaMisticos.luau)', exp.stdout + exp.stderr)
+  const real = join(here, '../fixtures/misticos/game/PescaMisticos.luau')
+  const cmp = spawnSync(process.execPath, [join(here, 'compare.mjs'), luau, real], { encoding: 'utf8' })
+  if (cmp.status === 2) console.log('• no lune here: the export was not compared with the game\'s module')
+  else {
+    ok(cmp.status === 0 && /the same data: \d+ values, none differs/.test(cmp.stdout), `the export holds the same data as a game's module written by hand (fixtures/misticos/game) (${cmp.stdout.trim().split('\n').pop()})`, cmp.stdout + cmp.stderr)
+    writeFileSync(join(out, 'changed.luau'), readFileSync(luau, 'utf8').replace('guarantee = 6', 'guarantee = 9'))
+    const bad = spawnSync(process.execPath, [join(here, 'compare.mjs'), join(out, 'changed.luau'), real], { encoding: 'utf8' })
+    ok(bad.status === 1 && /✗ guarantee: DNA 9 · game 6/.test(bad.stdout), 'and a changed value is told with its path', bad.stdout)
+  }
+}
+
+// 2.8.0 — in a browser, like Mermaid: the global script draws the page's blocks by itself, unless told not to; and
+// presents a block (DNA.present): ← → move, the phase lit, Esc closes
+{
+  const chrome = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p))
+  if (!chrome) console.log('• no Chrome here: the page was not opened')
+  else {
+    const dist = join(repo, 'npm/dna-render/dist')
+    const dom = (file) => spawnSync(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', `--user-data-dir=${mkdtempSync(join(tmpdir(), 'dna-chrome-'))}`, '--virtual-time-budget=4000', '--dump-dom', `file://${file}`], { encoding: 'utf8', timeout: 60000 }).stdout ?? ''
+    const demo = dom(join(dist, 'demo.html'))
+    ok(/class="dna-block"/.test(demo) && (demo.match(/class="dna-node/g) || []).length === 6 && !/<pre class="dna"/.test(demo), 'the demo page (one script tag, one block) is drawn at load, without calling run()', demo.slice(0, 400))
+    const block = readFileSync(join(dist, 'demo.html'), 'utf8').match(/<pre class="dna"[\s\S]*?<\/pre>/)[0]
+    const page = (body) => { const f = join(dist, `.check-${Math.random().toString(36).slice(2)}.html`); writeFileSync(f, `<!doctype html><html><head><meta charset="utf-8"></head><body>${body}</body></html>`); return f }
+    const off = page(`${block}<script src="dna-render.global.js" data-autorun="false"></script>`)
+    const flag = page(`<script>window.DNA_AUTORUN = false</script>${block}<script src="dna-render.global.js"></script>`)
+    const pres = page(`${block}<script src="dna-render.global.js"></script><script>
+      document.addEventListener('DOMContentLoaded', () => { const key = (k) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+      const p = DNA.present(document.querySelector('.dna-block')); key('ArrowRight'); key('ArrowRight')
+      const seen = [p.at, p.count, document.querySelectorAll('.dna-present .dna-lit').length, document.querySelector('.dna-present .dna-note')?.textContent]
+      key('Escape'); seen.push(!document.querySelector('.dna-present')); document.title = 'R:' + JSON.stringify(seen) })</script>`)
+    try {
+      ok(/<pre class="dna"/.test(dom(off)) && /<pre class="dna"/.test(dom(flag)), 'data-autorun="false" on the script, or window.DNA_AUTORUN = false, leaves the blocks as they are')
+      const r = JSON.parse(dom(pres).match(/<title>R:(.*?)<\/title>/)?.[1].replace(/&quot;/g, '"') ?? 'null')
+      ok(r && r[0] === 2 && r[1] === 7 && r[2] === 1 && /^espera · 3-9 s/.test(r[3]) && r[4] === true, `DNA.present: 7 slides (the whole Fluxo, then a phase each), → → lights the 2nd phase and tells it, Esc closes (${JSON.stringify(r)})`)
+    } finally { for (const f of [off, flag, pres]) rmSync(f, { force: true }) }
+  }
+}
+{
+  // the slides are pure: the VS Code extension builds the same ones
+  const fluxo = readFileSync(join(skill, 'examples/pescaria.fluxo.dna.yaml'), 'utf8')
+  const s = slides([{ title: 'Pesca', text: fluxo }])
+  ok(s.length === 7 && s[0].title === 'Pesca' && !s[0].lit && s[1].lit[0] === '.dna-node' && s[6].at.join('/') === '6/6', 'DNA.slides: the drawing, then one slide per phase, each with what to light')
 }
 
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }

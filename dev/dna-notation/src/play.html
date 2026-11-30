@@ -20,7 +20,7 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
 </style></head><body>
 <header><h1>DNA — paste and see</h1><p>Paste a DNA file: it is checked against its Kind and drawn as you type. The link keeps the text: share it.</p></header>
 <main>
-<div><div class="bar"><button data-ex="fluxo">Fluxo</button><button data-ex="quest">Quest</button><button data-ex="bad">Fluxo with errors</button><button id="share">Copy link</button></div>
+<div><div class="bar"><button data-ex="fluxo">Fluxo</button><button data-ex="quest">Quest</button><button data-ex="bad">Fluxo with errors</button><button id="share">Copy link</button><button id="present">▶ Present</button></div>
 <textarea id="src" spellcheck="false" aria-label="DNA text"></textarea></div>
 <div class="view"><div id="status" role="status"></div><div id="out"></div>
 <details><summary>The same drawing as Mermaid (for GitHub)</summary><pre id="mmd"></pre></details></div>
@@ -85,6 +85,7 @@ try { if (location.hash.startsWith('#t=')) fromLink = dec(decodeURIComponent(loc
 load(fromLink ?? EX.fluxo)
 src.addEventListener('input', draw)
 for (const b of document.querySelectorAll('[data-ex]')) b.addEventListener('click', () => load(EX[b.dataset.ex]))
+document.getElementById('present').addEventListener('click', () => DNA.present(src.value))
 document.getElementById('share').addEventListener('click', async (e) => {
   const url = `${location.href.split('#')[0]}#t=${encodeURIComponent(enc(src.value))}`
   history.replaceState(null, '', url)

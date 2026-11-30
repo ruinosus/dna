@@ -1,0 +1,42 @@
+# The exporter's end-to-end case, with made-up data in the shape of a real game's module (game/PescaMisticos.luau, also
+# made up): two mystical fishing spots. Exported with dna-pack.yaml's shape `misticos`, it must give the same data.
+# What only the engine reads — a localization key, a glow, a marker's sizes — goes in `game`, carried as it is.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Pesca
+metadata:
+  name: pontos
+spec:
+  title: Pontos místicos
+  game:
+    misticos:
+      margin: 120
+      attribute: PescaPontos
+      refusalLevel: pontos_nivel
+      marker: {buoys: 6, ring: 30, beam: {width: 2, height: 50}, near: 400, far: 550}
+  areas:
+    - id: farol_azul
+      type: mistico
+      name: Farol Azul
+      center: {x: 300, z: -200}
+      radius: 35
+      level: 10
+      boost: 2
+      pity: 6
+      when: {hour: night, weathers: [clear], baits: [isca_luz, raw_tuna]}
+      pool: [lula_azul, baleia_noturna]
+      game:
+        nameKey: pontos.farol_azul
+        glow: [120, 190, 255]
+    - id: toca_do_polvo
+      type: mistico
+      name: Toca do Polvo
+      center: {x: -450, z: 380}
+      radius: 35
+      level: 10
+      boost: 2
+      pity: 6
+      when: {weathers: [storm], afterStorm: true, crafted: true}
+      pool: [polvo_gigante]
+      game:
+        nameKey: pontos.toca_do_polvo
+        glow: [240, 140, 70]

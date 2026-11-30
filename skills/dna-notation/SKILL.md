@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.7.0"
+  version: "2.8.0"
 ---
 
 # DNA
@@ -27,6 +27,9 @@ spec:                                            # the Kind's fields, and only t
 The checker refuses: a missing or wrong header key, an unknown field (typos count), a missing
 required field (marked `*`), a value outside its list or range. It says the field to fix; fix only that.
 
+**Quote a sentence** that has `: ` or `, ` in it (`recommended: "15 in the test, 25 at launch"`): left bare, YAML
+reads the rest as more keys.
+
 ## Check, then draw
 
 Paths are relative to this skill's folder. When you can run code, check the file before you give it:
@@ -38,6 +41,36 @@ node scripts/build.mjs <name>.<kind>.dna.yaml --mermaid    # the same drawing as
 ```
 
 Fix every line it gives and check again. `examples/` has one file of each Kind.
+
+## A pack: many files that point at each other
+
+A folder of `*.dna.yaml` files is a pack. Give the folder instead of a file and each file is also checked against
+the others: a quest's `requires` names a quest that is there, an album's species are fish of its Pesca, a page's
+zones are where its fish bite, a mystical spot's baits and fish exist, a Gdd's `files` are there.
+
+An optional `dna-pack.yaml` in the folder names the pack, the Kinds' owners it uses and what it exports for the game:
+
+```yaml
+apiVersion: github.com/ruinosus/dna/v1
+kind: Pack
+metadata:
+  name: my-game
+spec:
+  title: My game
+  uses: [github.com/ruinosus/keepforge/v1]
+  exports:
+    - {file: Pesca/fishing, shape: misticos, to: Config/PescaMisticos.luau, format: luau}
+    - {file: Quest/*, to: Config/Quests.luau, format: luau}
+```
+
+```
+node scripts/build.mjs <folder> --check                     # every file, and what each says of the others
+node scripts/build.mjs <folder> --export [--out <dir>]      # writes each export, `to:` from the folder (or --out)
+node scripts/build.mjs <file> --export luau|json [--shape s] # one file as the game's data, on the screen
+```
+
+`Kind/*` exports every file of the Kind (the quests as the game's chain, each after the ones it requires). Fields only
+the engine reads (a localization key, a glow) go under `game:` and are exported as they are.
 
 ## Kinds of `github.com/ruinosus/keepforge/v1`
 
@@ -74,10 +107,49 @@ Every `next` names a phase that exists, every phase has `next` or `end: true`, a
 | `title`* | a name |
 | `giver` | who gives it (NPC) |
 | `requires` | list of quest names (their `metadata.name`) that come before |
-| `steps`* | list of `{goal*: ir \| falar \| pescar \| coletar \| entregar, target*, count: integer ≥ 1}` |
-| `reward`* | `{xp*: integer ≥ 0, coins: integer ≥ 0, item}` |
+| `steps`* | list of `{goal*, target*, count: integer ≥ 1, event, filter}` |
+| `goal` | `ir \| falar \| pescar \| coletar \| entregar \| reparar \| derrotar \| minerar \| fisgar \| terminar` |
+| `event` | the game event that counts it, as the game names it (`FishCaught`, `NodeDepleted`, `TutorialEnd`) |
+| `filter` | only the events whose data holds these values: `{nodeType: IronOre}` (needs `event`) |
+| `reward`* | `{xp*: integer ≥ 0, coins, shells: integer ≥ 0, item, teaches: the id of a skill it teaches}` |
 
-## Example (a different Kind, to show the shape)
+### Pesca — a game's fishing: rarities, fish, rods, baits, special areas, the fishing level
+Every part is optional but `title`: a file may hold only the areas, whose fish are in another Pesca of the pack.
+
+| field | type |
+|---|---|
+| `title`* | a name |
+| `rarities` | list of `{id*, chance*: percent, resistance: 0–1, color: [r, g, b]}`; the chances add up to 100 |
+| `fish` | list of `{id*, rarity*: a rarity's id, weight*: kg, price*: integer, item, zones: [names], hour: day \| night \| any, kind: normal \| fantastic \| extra \| encantado, only: the id of the one area where it bites}` |
+| `rods` | list of `{id*, reach*, zone*, luck*, level, recipe}`, at most the `caps: {reach, zone, luck}` |
+| `baits` | list of `{id*, boosts*: {fish or item: multiplier}, storm: {…}, level, recipe}` |
+| `recipe` | `{station*, cost*: {item: count}, level, makes}` |
+| `areas` | list of `{id*, center*: {x, z}, radius*, type: mistico \| recife \| zona, name, level, boost, pity, when, pool: [fish ids], unlock: {albumComplete, level}}` |
+| `when` | `{hour, weathers: [clear \| fog \| storm \| warning], afterStorm: true, baits: [bait ids] or crafted: true}` |
+| `level` | `{max*, milestones*: [1, …] rising, xpByRarity: one per rarity, unlocks: {rod, bait or area id: level}}` |
+| `game` | fields only the engine reads, exported as they are (also on an area) |
+
+### Album — a sticker album: one page per region, a sticker per species
+| field | type |
+|---|---|
+| `title`* | a name |
+| `pesca` | the `metadata.name` of the Pesca its species come from |
+| `pageSize` | how many stickers a page holds |
+| `hints` | which hints a sticker gives: `[zone, hour, bait]` |
+| `pages`* | list of `{id*, species*: [fish ids], title, zones: [names], reward: {title}}`; the sticker numbers (#01…) are the order |
+| `locked` | tabs that open later: `{id*, unlock*: {albumComplete: true, level}, title, species, slots}` |
+
+### Gdd — a game design document
+| field | type |
+|---|---|
+| `title`*, `pitch`* | a name, and the game in one sentence |
+| `soul` | where the game comes from |
+| `pillars`* | list of sentences |
+| `loop` | the moves the player repeats, at least 2 |
+| `systems` | list of `{id*, name*, status*: idea \| planned \| building \| done, files: ["<Kind>/<metadata.name>"]}` |
+| `open` | list of `{question*, recommended*}` |
+
+## Example
 
 ```yaml
 apiVersion: github.com/ruinosus/keepforge/v1
@@ -85,7 +157,12 @@ kind: Pesca
 metadata:
   name: recife
 spec:
+  title: Recife
+  rarities:
+    - {id: common, chance: 90}
+    - {id: rare, chance: 10}
   fish:
-    - {id: saramunete, region: recife, chance: 40}
+    - {id: saramunete, rarity: common, weight: 0.4, price: 6, zones: [Reef]}
+    - {id: cioba, rarity: rare, weight: 3, price: 25, zones: [Reef], hour: night}
 ```
 File name: `recife.pesca.dna.yaml`

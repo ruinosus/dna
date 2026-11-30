@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.8.0 — 2026-11-30
+
+**dna-notation on a real game's data.** The game platform wrote its real content in DNA and sent back what the
+language could not say; this release closes the first gaps, in their order.
+
+- **Quest says what the game counts**: the goals a game uses (`reparar`, `derrotar`, `minerar`, `fisgar`,
+  `terminar`), the game `event` that counts a step and its `filter` (`{nodeType: IronOre}`), and a reward in `shells`
+  and the skill it `teaches`. A filter without its event is refused.
+- **A pack**: give a folder and its files are checked against each other — a quest's `requires` is there, an album's
+  species are fish of its Pesca, a page's zones are where its fish bite, a mystical spot's baits and fish exist, a
+  Gdd's files are there — each error on its file and line. A quest requiring one that does not exist passed before.
+- **New Kinds**, from a real game's Config: **Pesca** (rarities and chances, fish by zone and hour, rods with caps and
+  recipes, baits, mystical spots with their rule of hour, weather, bait, level and pity, the fishing level and its
+  milestones), **Album** (pages by region, stickers numbered by order, hints, page rewards, tabs that open later) and
+  **Gdd** (pitch, pillars, loop, systems pointing at the pack's files, open questions). The rules a schema cannot
+  say are checked: chances adding up to 100, rods under the caps, milestones rising, every id once.
+- **`dna-pack.yaml`**: the pack's name, the Kinds' owners it uses, and its exports.
+- **Export for the game**: `--export luau|json` gives a file as the game's data; a pack writes what `dna-pack.yaml`
+  lists (`Quest/*` as the game's chain; a Pesca `shape` per module of the game: `misticos`, `nivel`, `isca`…).
+  Fields only the engine reads go under `game:`. `dev/dna-notation/tools/compare.mjs` runs both modules with lune
+  and says field by field whether they hold the same data: the two mystical spots of a real game, written in DNA and
+  exported, give the same 53 values as its module.
+- **A sentence left without quotes** (`a: b, c`) is told: «a sentence with ": " or ", " in it goes in quotes».
+- **`@ruinosus/dna-render` 0.2.0 presents and draws by itself**: `DNA.present(el | text | blocks)` shows a block as
+  slides — the whole drawing, then a Fluxo phase, a Quest step, an Album page, a Pesca rarity or a Gdd system at a
+  time, lit and told; ← → move, Esc closes, F full screen, a swipe on a phone — and `DNA.slides()` builds the same
+  slides for the VS Code extension. Like Mermaid, the global script draws the page's `<pre class="dna">` and ```` ```dna ````
+  blocks at load (`window.DNA_AUTORUN = false` or `data-autorun="false"` turns it off); `data-present` on a block
+  adds a ▶ button; `dist/demo.html` is one script tag and one block. The paste-and-see page presents too.
+- `@ruinosus/keepforge-kinds` 0.2.0: Mesa, Fluxo, Quest, Pesca, Album, Gdd.
+
 ## 2.7.0 — 2026-11-30
 
 **dna-notation: write in DNA, and see it drawn like Mermaid.** The owner chose DNA as the name of the notation, of

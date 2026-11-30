@@ -1,43 +1,82 @@
 // dna-notation's command (bundled into skills/dna-notation/scripts/build.mjs by tools/assets.mjs; nothing to install):
 //
-//   node scripts/build.mjs <file.dna.yaml>… --check      every error of every file at once, each with its line (exit 1)
-//   node scripts/build.mjs <file.dna.yaml>… [--out dir]  checks, then draws each file as an offline page <name>.<kind>.html
-//   node scripts/build.mjs <file.dna.yaml> --mermaid     the same drawing as Mermaid text, for GitHub
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
-import { check, css, esc, render, toMermaid, use, version } from '@ruinosus/dna-render'
+//   node scripts/build.mjs <file.dna.yaml | pack folder>… --check   every error at once, each with its file and line (exit 1);
+//                                                                   a folder is a pack: its files are also checked against
+//                                                                   each other (an album's species are fish of the Pesca…)
+//   node scripts/build.mjs <file | folder>… [--out dir]             checks, then draws each file as an offline page <name>.<kind>.html
+//   node scripts/build.mjs <file.dna.yaml> --mermaid                the same drawing as Mermaid text, for GitHub
+//   node scripts/build.mjs <file.dna.yaml> --export luau|json [--shape s]  the file as the game's data, on the screen
+//                                                                   (a shape picks one of the game's modules: Pesca --shape misticos)
+//   node scripts/build.mjs <pack folder> --export [--out dir]       writes the exports dna-pack.yaml lists (to: is from the pack's folder, or --out)
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, relative } from 'node:path'
+import { check, checkPack, css, esc, exportDoc, exportPack, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 
 use(keepforge)
 const args = process.argv.slice(2)
 const flag = (f) => args.includes(f)
-const outAt = args.indexOf('--out')
-const out = outAt >= 0 ? args[outAt + 1] : '.'
-const files = args.filter((a, i) => !a.startsWith('--') && (outAt < 0 || i !== outAt + 1))
-if (!files.length) {
-  console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml… [--check | --mermaid | --out <folder>]')
+const value = (f) => (args.includes(f) && !String(args[args.indexOf(f) + 1] ?? '--').startsWith('--') ? args[args.indexOf(f) + 1] : undefined)
+const out = value('--out')
+const format = ['luau', 'json'].includes(value('--export')) ? value('--export') : undefined
+const targets = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === format))
+if (!targets.length) {
+  console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder>… [--check | --mermaid | --export [luau|json] | --out <folder>]')
   process.exit(1)
 }
 
+const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? (f === 'node_modules' || f.startsWith('.') ? [] : walk(join(d, f))) : [join(d, f)]))
 let bad = 0
-for (const f of files) {
-  let text
-  try { text = readFileSync(f, 'utf8') } catch { console.error(`✗ ${f}: cannot read it`); bad++; continue }
-  const { doc, errors } = check(text, { file: f })
-  for (const e of errors) console.log(`✗ ${f}:${e.line}  ${e.msg}`)
-  if (errors.length) { bad++; continue }
-  if (flag('--mermaid')) { console.log(toMermaid(text)); continue }
-  if (flag('--check')) { console.log(`✓ ${f}: ${doc.kind} ${doc.metadata.name}`); continue }
-  const page = join(out, basename(f).replace(/\.dna\.yaml$/, '.html'))
-  mkdirSync(out, { recursive: true })
-  writeFileSync(page, `<!doctype html>
+const page = (doc, text, to) => {
+  mkdirSync(dirname(to), { recursive: true })
+  writeFileSync(to, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(doc.spec.title ?? doc.metadata.name)}</title>
 <meta name="generator" content="dna-render ${version}">
 <style>:root{color-scheme:light dark}body{margin:0;padding:24px 16px;background:light-dark(#fff,#0b1a2c);color:light-dark(#0b1a2c,#e8f1fb)}main{max-width:1100px;margin:0 auto}${css}</style>
 </head><body><main>${render(text).html}</main></body></html>
 `)
-  console.log(`✓ ${f}: ${doc.kind} ${doc.metadata.name} → ${page}`)
 }
-if (bad) console.log(`\n${bad} file${bad > 1 ? 's' : ''} refused: fix each line above, then check again.`)
+
+for (const target of targets) {
+  if (!existsSync(target)) { console.error(`✗ ${target}: no such file or folder`); bad++; continue }
+  if (statSync(target).isDirectory()) {
+    // a pack: every *.dna.yaml under it, and its dna-pack.yaml
+    const paths = walk(target).filter((f) => f.endsWith('.dna.yaml') || basename(f) === PACK_FILE).sort()
+    const sources = paths.map((f) => ({ file: relative(target, f) || basename(f), text: readFileSync(f, 'utf8') }))
+    const { files, errors, manifest } = checkPack(sources)
+    for (const e of errors) console.log(`✗ ${join(target, e.file)}:${e.line}  ${e.msg}`)
+    if (errors.length) { bad++; continue }
+    const count = files.filter((f) => f.kind !== 'Pack').length
+    console.log(`✓ ${target}: ${count} file${count === 1 ? '' : 's'}${manifest ? ` of the pack ${manifest.metadata.name}` : ''} (${[...new Set(files.map((f) => f.kind))].filter((k) => k !== 'Pack').join(', ')}), each checked and checked against the others`)
+    if (flag('--check') || flag('--mermaid')) continue
+    if (flag('--export')) {
+      if (!manifest?.spec.exports?.length) { console.log(`✗ ${target}: ${PACK_FILE} lists no exports`); bad++; continue }
+      for (const x of manifest.spec.exports) {
+        const to = join(out ?? target, x.to)
+        mkdirSync(dirname(to), { recursive: true })
+        writeFileSync(to, exportPack(files, x).text)
+        console.log(`✓ ${x.file}${x.shape ? ` (${x.shape})` : ''} → ${to} (${x.format})`)
+      }
+      continue
+    }
+    for (const f of files.filter((g) => g.kind !== 'Pack')) {
+      const to = join(out ?? '.', basename(f.file).replace(/\.dna\.yaml$/, '.html'))
+      page(f.doc, sources.find((s) => s.file === f.file).text, to)
+      console.log(`  ${f.file} → ${to}`)
+    }
+    continue
+  }
+  const text = readFileSync(target, 'utf8')
+  const { doc, errors } = check(text, { file: target })
+  for (const e of errors) console.log(`✗ ${target}:${e.line}  ${e.msg}`)
+  if (errors.length) { bad++; continue }
+  if (flag('--mermaid')) { console.log(toMermaid(text) ?? `(${doc.kind} has no Mermaid)`); continue }
+  if (flag('--export')) { process.stdout.write(exportDoc(text, { format: format ?? 'json', file: target, shape: value('--shape') }).text); continue }
+  if (flag('--check')) { console.log(`✓ ${target}: ${doc.kind} ${doc.metadata.name}`); continue }
+  const to = join(out ?? '.', basename(target).replace(/\.dna\.yaml$/, '.html'))
+  page(doc, text, to)
+  console.log(`✓ ${target}: ${doc.kind} ${doc.metadata.name} → ${to}`)
+}
+if (bad) console.log(`\n${bad} refused: fix each line above, then check again.`)
 process.exit(bad ? 1 : 0)

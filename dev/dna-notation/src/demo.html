@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNA in a page</title></head>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:0 auto;padding:24px 16px">
+<h1>DNA in a page</h1>
+<p>One script tag and one block, like Mermaid: the block is drawn when the page loads. <code>data-present</code> adds a ▶ button that presents it, one phase per slide (← →, Esc, F).</p>
+
+<pre class="dna" data-present>apiVersion: github.com/ruinosus/keepforge/v1
+kind: Fluxo
+metadata:
+  name: pescaria
+spec:
+  title: Pescaria
+  start: lancar
+  phases:
+    - {id: lancar, secs: 0.8, input: segurar, camera: {shot: ombro, fov: 70}, next: [espera]}
+    - {id: espera, secs: "3-9", camera: {shot: aberto, fov: 80}, next: [fisgada]}
+    - {id: fisgada, secs: 1.2, input: tocar, camera: {shot: close, fov: 50}, next: [puxar, escapa]}
+    - {id: puxar, secs: "2-6", input: segurar, camera: {shot: close, fov: 50}, next: [captura, escapa]}
+    - {id: captura, secs: 1.5, camera: {shot: aberto, fov: 70}, end: true}
+    - {id: escapa, secs: 1, end: true}
+</pre>
+
+<script src="dna-render.global.js"></script>
+</body></html>

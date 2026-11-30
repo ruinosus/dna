@@ -11,7 +11,7 @@
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 
-export const version = '0.1.0'
+export const version = '0.2.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -29,6 +29,33 @@ export function use(pack) {
 }
 
 export const known = () => Object.keys(kinds)
+
+// The core's one Kind: a pack's manifest, dna-pack.yaml in the pack's folder — its name, the Kinds' owners it uses
+// (apiVersion), and the files it exports for a game, each as <Kind>/<metadata.name> to a path, in luau or json.
+export const PACK_FILE = 'dna-pack.yaml'
+register('Pack', {
+  apiVersion: 'github.com/ruinosus/dna/v1',
+  schema: {
+    type: 'object', additionalProperties: false, required: ['title', 'uses'],
+    properties: {
+      title: { type: 'string', minLength: 1 },
+      uses: { type: 'array', minItems: 1, uniqueItems: true, items: { type: 'string', pattern: '^[a-z0-9.-]+(/[A-Za-z0-9._-]+)+/v\\d+$' } },
+      exports: {
+        type: 'array',
+        items: {
+          type: 'object', additionalProperties: false, required: ['file', 'to', 'format'],
+          properties: {
+            file: { type: 'string', pattern: '^[A-Z][A-Za-z]+/([a-z0-9_-]+|\\*)$', description: '<Kind>/<metadata.name>, or <Kind>/* for every file of the Kind' },
+            to: { type: 'string', minLength: 1 },
+            format: { type: 'string', enum: ['luau', 'json'] },
+            shape: { type: 'string', minLength: 1, description: "the Kind's export shape (Pesca: misticos, nivel…)" },
+          },
+        },
+      },
+    },
+  },
+  refs: (s) => (s.exports || []).map((x, i) => (x.file.endsWith('/*') ? null : { path: ['spec', 'exports', i, 'file'], kind: x.file.split('/')[0], id: x.file.split('/')[1] })).filter(Boolean),
+})
 
 // ---- the JSON Schema subset the Kinds use ------------------------------------------------------------------------
 const show = (v) => JSON.stringify(v)
@@ -63,6 +90,7 @@ function validate(s, v, path, out) {
     for (const r of s.required || []) if (!(r in v)) out.push({ path, msg: `${at}: \`${r}\` is missing` })
     for (const [k, x] of Object.entries(v)) {
       if (s.properties?.[k]) validate(s.properties[k], x, [...path, k], out)
+      else if (s.additionalProperties && typeof s.additionalProperties === 'object') validate(s.additionalProperties, x, [...path, k], out)
       else if (s.additionalProperties === false) out.push({ path: [...path, k], msg: `${at}: unknown field \`${k}\`${s.properties ? ` (the fields: ${Object.keys(s.properties).join(', ')})` : ''}` })
     }
   }
@@ -89,8 +117,12 @@ function lineOf(yamlDoc, lc, path) {
 export function check(text, { file } = {}) {
   const lc = new LineCounter()
   const yamlDoc = parseDocument(text, { lineCounter: lc, prettyErrors: false })
+  const lines = text.split('\n')
+  // the commonest break: a sentence with ': ' or ', ' left without quotes, read as more keys
+  const QUOTE = ' — a sentence with ": " or ", " in it goes in quotes: key: "…"'
+  const sentence = (n) => { const l = lines[n - 1] ?? ''; return /:\s.*:\s/.test(l) || (/[{[]/.test(l) && /:\s[^,{}[\]]*,\s[^:]*[,}]/.test(l)) }
   if (yamlDoc.errors.length) {
-    return { errors: yamlDoc.errors.map((e) => ({ line: lc.linePos(e.pos[0]).line, msg: `YAML: ${e.message.split('\n')[0]}` })) }
+    return { errors: yamlDoc.errors.map((e) => { const line = lc.linePos(e.pos[0]).line; return { line, msg: `YAML: ${e.message.split('\n')[0]}${sentence(line) ? QUOTE : ''}` } }) }
   }
   const doc = yamlDoc.toJS()
   const at = (path) => lineOf(yamlDoc, lc, path)
@@ -119,10 +151,102 @@ export function check(text, { file } = {}) {
     // the rules between fields run on a broken spec too (every error at once); one that trips on a shape the
     // schema already refused adds nothing
     if (def.rules) try { out.push(...def.rules(doc.spec)) } catch {}
-    for (const e of out) errors.push({ line: at(e.path), msg: e.msg })
+    for (const e of out) {
+      const line = at(e.path)
+      // an «unknown field» that is half a sentence: the rest of a value cut at ', ' or ': '
+      const cut = /unknown field `[^`]*\s[^`]*`/.test(e.msg) && sentence(line)
+      errors.push({ line, msg: cut ? `${e.msg}${QUOTE}` : e.msg })
+    }
   }
   errors.sort((a, b) => a.line - b.line)
-  return { doc, kind: doc.kind, errors }
+  return { doc, kind: doc.kind, errors, at }
+}
+
+// ---- a pack: many files, and what one says of another -----------------------------------------------------------
+// A Kind may say what its file holds for the others (`ids(spec)` -> { collection: [id…] }) and what it points at
+// (`refs(spec)` -> [{ path, kind, name? , collection?, id, in?, soft? }]): a ref with `collection` is an id inside a
+// file of `kind` (the file named `in`, or any); without it, the `metadata.name` of a file of `kind`. A `soft` ref is
+// checked only when the pack has a file of that kind.
+
+/** Checks every file and what each says of the others: [{ file, text }] (dna-pack.yaml among them, when the pack has
+ * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }. */
+export function checkPack(sources) {
+  const errors = [], files = []
+  for (const { file, text } of sources) {
+    const isManifest = String(file).split(/[\\/]/).pop() === PACK_FILE
+    const r = check(text, isManifest ? {} : { file })
+    if (isManifest && r.doc && r.kind !== 'Pack') r.errors.push({ line: 1, msg: `${PACK_FILE} is a Pack (apiVersion github.com/ruinosus/dna/v1, kind: Pack)` })
+    for (const e of r.errors) errors.push({ file, ...e })
+    if (r.doc && !r.errors.length) files.push({ file, doc: r.doc, kind: r.kind, at: r.at })
+  }
+  const manifest = files.find((f) => f.kind === 'Pack')?.doc
+  if (manifest) {
+    const uses = manifest.spec.uses
+    for (const f of files) if (f.kind !== 'Pack' && !uses.includes(f.doc.apiVersion)) errors.push({ file: f.file, line: f.at(['apiVersion']), msg: `apiVersion ${f.doc.apiVersion}: the pack ${manifest.metadata?.name} uses ${uses.join(', ')} (dna-pack.yaml)` })
+  }
+  const byKind = {}
+  for (const f of files) {
+    const k = (byKind[f.kind] ||= {})
+    if (k[f.doc.metadata.name]) errors.push({ file: f.file, line: f.at(['metadata', 'name']), msg: `metadata.name ${f.doc.metadata.name}: another ${f.kind} has it (${k[f.doc.metadata.name].file})` })
+    else k[f.doc.metadata.name] = f
+  }
+  for (const f of files) {
+    for (const r of kinds[f.kind].refs?.(f.doc.spec) ?? []) {
+      const pool = byKind[r.kind] ?? {}
+      const where = r.in ? (pool[r.in] ? [pool[r.in]] : []) : Object.values(pool)
+      if (!Object.keys(pool).length && r.soft) continue
+      if (r.in && !where.length) { errors.push({ file: f.file, line: f.at(r.path), msg: `${r.kind} ${JSON.stringify(r.in)}: no such file in the pack (${Object.keys(pool).join(', ') || `no ${r.kind}`})` }); continue }
+      const found = r.collection ? where.some((t) => (kinds[r.kind].ids?.(t.doc.spec)[r.collection] ?? []).includes(r.id)) : where.some((t) => t.doc.metadata.name === r.id)
+      if (!found) errors.push({ file: f.file, line: f.at(r.path), msg: `${JSON.stringify(r.id)}: ${r.collection ? `not one of the ${r.collection} of ${r.in ?? `any ${r.kind}`}` : `no ${r.kind} has this name`} in the pack` })
+    }
+    // what a Kind says of another file beyond an id (an album page's zones against its fish's zones…)
+    const find = (kind, name) => (name ? byKind[kind]?.[name]?.doc : Object.values(byKind[kind] ?? {})[0]?.doc)
+    for (const e of kinds[f.kind].packRules?.(f.doc.spec, find) ?? []) errors.push({ file: f.file, line: f.at(e.path), msg: e.msg })
+  }
+  errors.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1))
+  return { files, errors, manifest }
+}
+
+// ---- export: a file as the data a game reads ---------------------------------------------------------------------
+const LUAU_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+function luau(v, ind = '') {
+  if (v === null || v === undefined) return 'nil'
+  if (typeof v === 'string') return JSON.stringify(v)
+  if (typeof v !== 'object') return String(v)
+  const inner = ind + '\t'
+  if (Array.isArray(v)) {
+    if (!v.length) return '{}'
+    if (v.every((x) => x === null || typeof x !== 'object')) return `{ ${v.map((x) => luau(x)).join(', ')} }`
+    return `{\n${v.map((x) => `${inner}${luau(x, inner)},`).join('\n')}\n${ind}}`
+  }
+  const keys = Object.keys(v).filter((k) => v[k] !== undefined)
+  if (!keys.length) return '{}'
+  return `{\n${keys.map((k) => `${inner}${LUAU_NAME.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(v[k], inner)},`).join('\n')}\n${ind}}`
+}
+
+function serialize(data, format, from) {
+  const head = `GENERATED from ${from} by dna-render ${version}. Edit the DNA, not this file.`
+  return format === 'luau' ? `--!strict\n-- ${head}\nreturn ${luau(data)}\n` : `${JSON.stringify(data, null, 2)}\n`
+}
+const dataOf = (doc, shape) => (kinds[doc.kind].export ? kinds[doc.kind].export(doc.spec, doc, { shape }) : doc.spec)
+
+/** A checked file as the game's data: { ok, data, text, errors }. format: 'json' | 'luau'; shape: the Kind's export
+ * shape (Pesca: misticos, nivel…). A Kind without `export` gives its spec as it is. */
+export function exportDoc(text, { format = 'json', file, shape } = {}) {
+  const { doc, errors } = check(text, { file })
+  if (errors.length) return { ok: false, errors }
+  const data = dataOf(doc, shape)
+  return { ok: true, errors: [], data, text: serialize(data, format, file ? String(file).split(/[\\/]/).pop() : `${doc.metadata.name}.${doc.kind.toLowerCase()}.dna.yaml`) }
+}
+
+/** One export of dna-pack.yaml ({ file: 'Kind/name' or 'Kind/*', format, shape }) from checkPack's files: { data, text }. */
+export function exportPack(files, { file, format = 'json', shape }) {
+  const [kind, name] = file.split('/')
+  const docs = files.filter((f) => f.kind === kind && (name === '*' || f.doc.metadata.name === name)).map((f) => f.doc)
+  if (!docs.length) throw new Error(`no ${file} in the pack`)
+  const def = kinds[kind]
+  const data = name === '*' ? (def.exportAll ? def.exportAll(docs, { shape }) : docs.map((d) => dataOf(d, shape))) : dataOf(docs[0], shape)
+  return { data, text: serialize(data, format, name === '*' ? `every ${kind} of the pack` : `${docs[0].metadata.name}.${kind.toLowerCase()}.dna.yaml`) }
 }
 
 export function errorsHtml(errors) {
@@ -157,18 +281,120 @@ export const css = `.dna-block,.dna-out{--dna-line:color-mix(in srgb,currentColo
 .dna-svg text{fill:currentColor}.dna-node rect{fill:var(--dna-fill);stroke:var(--dna-line);stroke-width:1.5}.dna-start rect{stroke:var(--dna-acc);stroke-width:2.5}.dna-end rect{stroke-width:3}
 .dna-t{font-weight:700;font-size:15px}.dna-s{font-size:13px;fill:var(--dna-acc)!important;font-weight:700}.dna-m{font-size:13px;opacity:.8}.dna-edge{fill:none;stroke:var(--dna-acc);stroke-width:1.8}.dna-head{fill:var(--dna-acc)}
 .dna-quest{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dna-col{display:flex;flex-direction:column;gap:6px}.dna-lab{font-size:12px;opacity:.7}.dna-arrow{font-size:22px;color:var(--dna-acc)}
-.dna-chip{border:1px dashed var(--dna-line);border-radius:99px;padding:2px 10px;font-size:13px}.dna-card{border:1.5px solid var(--dna-line);background:var(--dna-fill);border-radius:12px;padding:14px;min-width:240px;flex:1}
+.dna-chip{display:inline-block;margin:2px 0;border:1px dashed var(--dna-line);border-radius:99px;padding:2px 10px;font-size:13px}.dna-card{border:1.5px solid var(--dna-line);background:var(--dna-fill);border-radius:12px;padding:14px;min-width:240px;flex:1}
 .dna-steps{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}.dna-steps li{display:flex;gap:10px;align-items:center}.dna-steps li>b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--dna-acc);color:#fff;font-size:13px}
 .dna-reward{border-top:1px solid var(--dna-line);padding-top:8px;font-weight:700}
+.dna-h{font-size:15px;margin:16px 0 8px}.dna-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}.dna-grid .dna-card{min-width:0}.dna-row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.dna-table{border-collapse:collapse;width:100%;margin-top:10px}.dna-table th{text-align:left;font-weight:700;padding:8px 10px 8px 0;white-space:nowrap;vertical-align:top}.dna-table td{padding:8px 0;border-top:1px solid var(--dna-line)}.dna-table th{border-top:1px solid var(--dna-line)}.dna-table .dna-chip{display:inline-block;margin:2px 0}
+.dna-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.dna-steps-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dna-stickers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.dna-sticker{border:1px solid var(--dna-line);border-radius:8px;padding:6px;font-size:12px;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.dna-sticker b{color:var(--dna-acc)}
+.dna-locked{border-style:dashed}.dna-soon{opacity:.5}
+.dna-stepping .dna-node,.dna-stepping .dna-steps li,.dna-stepping .dna-grid>.dna-card,.dna-stepping .dna-table tr{opacity:.35;transition:opacity .2s}.dna-stepping .dna-lit{opacity:1!important}.dna-stepping .dna-node.dna-lit rect{stroke-width:3.5}
+.dna-note{margin-top:20px;font-size:clamp(17px,2.4vw,22px);font-weight:700;overflow-wrap:anywhere}.dna-slide-title{font-size:28px;margin:0 0 20px}
+.dna-present{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:Canvas;color:CanvasText;font:18px/1.45 system-ui,sans-serif;outline:0}
+.dna-present .dna-slide{flex:1;min-width:0;width:100%;box-sizing:border-box;overflow:auto;padding:max(24px,env(safe-area-inset-top)) max(16px,4vw) 16px}
+.dna-present footer{display:flex;gap:12px;justify-content:center;align-items:center;padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+.dna-present footer button,.dna-present-button{min-width:44px;min-height:44px;font:600 16px system-ui,sans-serif;border:1px solid var(--dna-line,#8888);border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+.dna-present-button{min-height:36px;padding:0 12px;margin-bottom:8px}
 .dna-err{border-left:3px solid var(--dna-bad);padding:8px 12px;background:color-mix(in srgb,var(--dna-bad) 8%,transparent);border-radius:0 8px 8px 0}.dna-err ul{margin:6px 0 0;padding-left:18px}.dna-err code{color:var(--dna-bad);font-weight:700}`
 
-/** In a page: every <pre class="dna"> and <code class="language-dna"> (a ```dna fence) becomes its drawing. */
+// ---- present: a block as slides --------------------------------------------------------------------------------
+// The whole drawing first, then one slide per item a Kind tells (`present: { items, selector, say }`: a Fluxo's phases,
+// a Quest's steps…), the same drawing with that item lit and told below. A text the checker refuses is one slide with
+// its lines to fix. Pure: the VS Code extension and a page build the same slides.
+
+/** [{ title?, text }] (or one text) -> [{ title, html, lit?: [selector, n], note?, at?: [n, of] }] */
+export function slides(blocks) {
+  const out = []
+  for (const b of typeof blocks === 'string' ? [{ text: blocks }] : blocks) {
+    const { html } = render(b.text)
+    out.push({ title: b.title ?? '', html })
+    const { doc, errors } = check(b.text)
+    const p = doc && !errors.length && kinds[doc.kind].present
+    if (!p) continue
+    const items = p.items(doc.spec) || []
+    items.forEach((x, i) => out.push({ title: b.title ?? '', html, lit: [p.selector, i], note: p.say(x, i, doc.spec), at: [i + 1, items.length] }))
+  }
+  return out
+}
+
+/** Paints slide `s` into `el` (lit item, its note). For a page or a webview that keeps its own frame. */
+export function paint(el, s) {
+  el.innerHTML = s ? s.html : '<p class="dna-mut">No DNA block.</p>'
+  if (s?.title) { const h = document.createElement('h1'); h.className = 'dna-slide-title'; h.textContent = s.title; el.prepend(h) }
+  el.classList.toggle('dna-stepping', !!s?.lit)
+  if (s?.lit) {
+    el.querySelectorAll(s.lit[0])[s.lit[1]]?.classList.add('dna-lit')
+    const p = document.createElement('p')
+    p.className = 'dna-note'
+    p.textContent = s.note ?? ''
+    el.append(p)
+  }
+}
+
+/** Presents in the page, full screen: an element (its DNA text), a text, or blocks [{ title, text }].
+ * ← → (space, PageUp/PageDown) move, Esc closes, F full screen, a swipe on a phone. -> { show(n), update(blocks), close() } */
+export function present(what, { start = 0 } = {}) {
+  addStyle()
+  const textOf = (x) => (typeof x === 'string' ? x : x.dataset?.dnaText ?? x.textContent)
+  let list = slides(Array.isArray(what) ? what : textOf(what)), at = start
+  const box = document.createElement('div')
+  box.className = 'dna-present'
+  box.setAttribute('role', 'dialog')
+  box.setAttribute('aria-label', 'DNA presentation')
+  box.tabIndex = -1
+  box.innerHTML = '<main class="dna-slide"></main><footer><button data-go="-1" aria-label="Previous">←</button><span class="dna-count"></span><button data-go="1" aria-label="Next">→</button><button data-full aria-label="Full screen">⛶</button><button data-close aria-label="Close">✕</button></footer>'
+  const slide = box.querySelector('.dna-slide'), count = box.querySelector('.dna-count')
+  const show = (n = at) => {
+    at = Math.max(0, Math.min(n, list.length - 1))
+    paint(slide, list[at])
+    count.textContent = list.length ? `${at + 1} / ${list.length}` : ''
+  }
+  const full = () => { try { document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen?.() } catch {} }
+  const close = () => { document.removeEventListener('keydown', key, true); try { if (document.fullscreenElement === box) document.exitFullscreen() } catch {} box.remove() }
+  const key = (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(at + 1)
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(at - 1)
+    else if (e.key === 'Escape') close()
+    else if (e.key === 'f' || e.key === 'F') full()
+    else return
+    e.preventDefault()
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button')
+    if (!b) return
+    if (b.dataset.go) show(at + Number(b.dataset.go))
+    else if ('full' in b.dataset) full()
+    else if ('close' in b.dataset) close()
+  })
+  let x0 = null
+  box.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX }, { passive: true })
+  box.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1)); x0 = null })
+  document.addEventListener('keydown', key, true)
+  document.body.appendChild(box)
+  box.focus()
+  show()
+  return { show, close, update(blocks) { list = slides(blocks); show() }, get at() { return at }, get count() { return list.length } }
+}
+
+/** In a page: every <pre class="dna"> and <code class="language-dna"> (a ```dna fence) becomes its drawing; one with
+ * data-present (on it or its <pre>) gets a ▶ button that presents it. Run once at load by the global script
+ * (window.DNA_AUTORUN = false, or data-autorun="false" on the script, turns that off); again for what comes later. */
 export function run({ querySelector = 'pre.dna, code.language-dna' } = {}) {
   for (const el of document.querySelectorAll(querySelector)) {
     const host = el.tagName === 'CODE' && el.parentElement?.tagName === 'PRE' ? el.parentElement : el
+    const text = el.textContent
     const div = document.createElement('div')
     div.className = 'dna-block'
-    div.innerHTML = render(el.textContent).html
+    div.dataset.dnaText = text
+    div.innerHTML = render(text).html
+    if (el.hasAttribute('data-present') || host.hasAttribute('data-present')) {
+      const b = document.createElement('button')
+      b.className = 'dna-present-button'
+      b.textContent = '▶ Present'
+      b.addEventListener('click', () => present(text))
+      div.prepend(b)
+    }
     host.replaceWith(div)
   }
 }

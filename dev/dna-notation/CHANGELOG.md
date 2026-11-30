@@ -1,5 +1,15 @@
 # Changelog — dna-notation
 
+## 2.8.0 — 2026-11-30
+
+- From the gaps the game platform found writing a real game in DNA: Quest with `event`, `filter`, `shells`,
+  `teaches` and the game's goals; packs checked across files; Pesca, Album and Gdd; `dna-pack.yaml`; export to
+  Luau/JSON with shapes and `game:` fields; `tools/compare.mjs` (lune) against the game's module; the quotes hint.
+- `@ruinosus/dna-render` 0.2.0: `checkPack`, `exportDoc`, `exportPack`, `slides`, `paint`, `present`; the global
+  script draws at load (opt out with `DNA_AUTORUN = false` or `data-autorun="false"`); `dist/demo.html`.
+- The fixtures are made up: a real game's data stays in its own (private) repository. The end-to-end proof with the
+  real mystical spots ran on the owner's machine: 53 values, none differs.
+
 ## 2.7.0 — 2026-11-30
 
 - First version: the skill (Mesa, Fluxo, Quest of `github.com/ruinosus/keepforge/v1`), its checker and page maker in

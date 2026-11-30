@@ -3,14 +3,19 @@
 The game factory's Kinds for DNA, under its own namespace (`github.com/ruinosus/keepforge/v1`) — a pack outside DNA's
 core: the schemas are data, the drawings are the pack's own.
 
-| Kind | What | Drawn as |
-|---|---|---|
-| `Mesa` | the minutes of a roundtable between AIs: positions by round, what all agree, facts checked, the owner's decisions | checked (no drawing yet) |
-| `Fluxo` | the phases of a player's move, each with its time, input and camera, and the phases that follow | phases and arrows; Mermaid `stateDiagram-v2` |
-| `Quest` | who gives it, the quests before it, its steps and its reward | a card with the steps; Mermaid `flowchart` |
+| Kind | What | Drawn as · presented by | Export |
+|---|---|---|---|
+| `Mesa` | the minutes of a roundtable between AIs: positions by round, what all agree, facts checked, the owner's decisions | checked (no drawing yet) | its spec |
+| `Fluxo` | the phases of a player's move, each with its time, input and camera, and the phases that follow | phases and arrows · a phase; Mermaid `stateDiagram-v2` | its spec |
+| `Quest` | who gives it, the quests before it, its steps (each with the game `event` that counts it and its `filter`) and its reward (`xp`, `shells`, the skill it `teaches`) | a card with the steps · a step; Mermaid `flowchart` | the game's row; `Quest/*` the chain |
+| `Pesca` | a game's fishing: rarities and chances, fish by zone and hour, rods, baits and recipes, special areas with their rule, the fishing level | a table by rarity, cards · a rarity | by shape: `all`, `pesca3tempos`, `varas`, `isca`, `misticos`, `nivel` |
+| `Album` | a sticker album: pages by region, stickers numbered by order, hints, rewards, tabs that open later | pages of stickers · a page | the album's pages |
+| `Gdd` | a design document: pitch, pillars, loop, systems pointing at the pack's files, open questions | pillars, loop, systems · a system | its spec |
 
-A Fluxo also holds what a schema cannot say: `start` and every `next` name a phase that exists, every phase has `next`
-or `end: true`, and every phase is reached from `start`.
+What a schema cannot say is checked too: a Fluxo's `next` names a phase and every phase is reached; a Pesca's chances
+add up to 100, its rods stay under the caps, its milestones rise, every id is there once; an Album's species are each
+a sticker once. In a pack: a Quest's `requires` and the fish it asks for, an Album's species and its pages' zones, a
+spot's baits and fish, a Gdd's files.
 
 ```js
 import { use } from '@ruinosus/dna-render'
