@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.14.0 — 2026-11-30
+
+**DNA checks against the code.** A Table can say where a game's code is (`code: {root, files}`), and a column marked
+`inCode: true` has each of its values (a flag, a key) looked for in those files when the root is given (`--root
+<name>=<the repository>`). A value that is not there is refused on its line. A Table already points at another
+Table's rows (`ref Table/<name>`); it is now tested. Any Kind can name words the code holds (`mentions`), and
+`checkPack` reads them through `read(root, file)`. The keepforge plugin uses this for event names and save keys.
+
+- A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).
+  The joined form still reads, and `migrate-names` leaves both alone.
+- `@ruinosus/dna-render` 0.7.0. The deprecated game copy (`npm/keepforge-kinds` 0.8.0) carries keepforge's new
+  Kinds: Map, Event, Save and RoundtableAnswer.
+
 ## 2.13.0 — 2026-11-30
 
 **DNA speaks English.** Every name DNA gives is English now: the Kinds, their fields, their values and the types.

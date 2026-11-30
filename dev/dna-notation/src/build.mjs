@@ -40,6 +40,7 @@ const query = value('--find')
 // --root <jogo>=<folder>, as many as there are games
 const roots = Object.fromEntries(args.flatMap((a, i) => (args[i - 1] === '--root' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), resolve(a.slice(a.indexOf('=') + 1))]] : [])))
 const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)) : undefined)
+const read = (root, file) => (roots[root] && existsSync(join(roots[root], file)) ? readFileSync(join(roots[root], file), 'utf8') : undefined)
 const inventory = flag('--matrix') || query !== undefined
 const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
 if (!inputs.length) {
@@ -110,7 +111,7 @@ for (const input of inputs) {
     // a pack: every *.dna.yaml under it, and its dna-pack.yaml
     const paths = walk(input).filter((f) => f.endsWith('.dna.yaml') || basename(f) === PACK_FILE).sort()
     const sources = paths.map((f) => ({ file: relative(input, f) || basename(f), text: readFileSync(f, 'utf8') }))
-    const { files, errors, manifest } = checkPack(sources, { exists })
+    const { files, errors, manifest } = checkPack(sources, { exists, read })
     for (const e of errors) console.log(`✗ ${join(input, e.file)}:${e.line}  ${e.msg}`)
     if (errors.length) { bad++; continue }
     if (files.some((f) => f.doc.apiVersion === GAMES)) tell(`the games' Kinds (${GAMES})`)

@@ -7,7 +7,10 @@ const schema = obj(['title', 'pages'], {
   title: str,
   fishing: { ...ID, description: 'the metadata.name of the Fishing its species come from' },
   pageSize: int(1),
-  hints: list({ type: 'string', enum: ['zone', 'hour', 'bait'] }, { uniqueItems: true }),
+  hints: list({ type: 'string', enum: ['zone', 'hour', 'bait', 'neighbour'] }, { uniqueItems: true, description: 'neighbour: the sticker before it tells where to look' }),
+  pity: obj(['after'], { after: int(1, { description: 'catches without a new sticker, then a new species is favoured' }), boost: { type: 'number', exclusiveMinimum: 0 } }),
+  titles: list(obj(['set', 'title'], { set: { ...ID, description: 'a page id, or all' }, title: str })),
+  bits: { type: 'object', additionalProperties: int(0), description: 'each species\' bit in the saved mask: fixed for good' },
   pages: list(obj(['id', 'species'], { id: ID, title: str, zones: list(str, { minItems: 1 }), species: list(ID, { minItems: 1 }), reward: obj([], { title: str }) }), { minItems: 1 }),
   locked: list(obj(['id', 'unlock'], {
     id: ID, title: str, species: list(ID), slots: int(1),
@@ -26,6 +29,13 @@ function rules(s) {
   }
   const pageIds = new Set()
   ;[...(s.pages || []), ...(s.locked || [])].forEach((p, i) => { if (pageIds.has(p.id)) e.push({ path: i < (s.pages || []).length ? ['spec', 'pages', i, 'id'] : ['spec', 'locked', i - s.pages.length, 'id'], msg: `page ${JSON.stringify(p.id)} is there twice` }); pageIds.add(p.id) })
+  // a sticker's bit is fixed for good: every species has one, and no two share it
+  if (s.bits) {
+    const byBit = new Map()
+    for (const [sp, path] of where(s)) if (s.bits[sp] === undefined) e.push({ path, msg: `${sp} has no bit in bits` })
+    for (const [sp, b] of Object.entries(s.bits)) { if (byBit.has(b)) e.push({ path: ['spec', 'bits', sp], msg: `bit ${b} is already ${byBit.get(b)}'s` }); else byBit.set(b, sp); if (!seen.has(sp)) e.push({ path: ['spec', 'bits', sp], msg: `${sp} is no sticker of the album` }) }
+  }
+  ;(s.titles || []).forEach((t, i) => { if (t.set !== 'all' && !pageIds.has(t.set)) e.push({ path: ['spec', 'titles', i, 'set'], msg: `${JSON.stringify(t.set)} is no page (nor all)` }) })
   if (s.pageSize) (s.pages || []).forEach((p, i) => { if (p.species.length > s.pageSize) e.push({ path: ['spec', 'pages', i, 'species'], msg: `${p.species.length} species on a page of ${s.pageSize}` }) })
   ;(s.locked || []).forEach((t, i) => {
     if (!t.unlock.albumComplete && !t.unlock.level) e.push({ path: ['spec', 'locked', i, 'unlock'], msg: 'unlock says nothing: albumComplete: true, a level, or both' })
@@ -66,6 +76,7 @@ const exportAlbum = (s) => ({
   encantadas: s.locked?.[0] && { id: s.locked[0].id, unlockLevel: s.locked[0].unlock.level, slots: s.locked[0].slots, species: s.locked[0].species },
   hintFields: s.hints,
   pageSize: s.pageSize,
+  pity: s.pity, titles: s.titles, bits: s.bits,
 })
 
 const present = {

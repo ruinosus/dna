@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.13.0"
+  version: "2.14.0"
 ---
 
 # DNA
@@ -20,7 +20,8 @@ spec:                                      # the Kind's fields, and only those
   ...
 ```
 
-**File name:** `<metadata.name>.<kind in lowercase>.dna.yaml` — for example `decisions.decision.dna.yaml`.
+**File name:** `<metadata.name>.<kind in lowercase>.dna.yaml` — for example `decisions.decision.dna.yaml`; a Kind of
+several words puts a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).
 
 **How to answer:** first line the file name, then the whole file in one ```yaml block.
 
@@ -100,7 +101,11 @@ spec:
 ```
 
 Also `key` (the column that is a row's id, `id` when there is one), `constants` (single values exported on top),
-`rules` (on `rows.<column>`), `export: {as: list | map}`.
+`rules` (on `rows.<column>`), `export: {as: list | map}`. A column `ref Table/<name>` points at another Table's rows.
+
+**The code holds it.** `code: {root: <name>, files: [paths]}` and a column `{type: id, inCode: true}`: each value
+(a flag, a key) must be in one of those files. It is checked when the root is given:
+`node scripts/build.mjs <folder> --check --root <name>=<the repository>`.
 
 ## A pack: many files that point at each other
 

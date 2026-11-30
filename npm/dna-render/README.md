@@ -36,7 +36,7 @@ import { check, checkPack, declare, render, exportDoc, exportPack, toDna, diff, 
 
 check(text, { file: 'risks.table.dna.yaml' })      // { doc, kind, errors: [{ line, msg }] } — every error at once
 render(text)                                       // { ok, kind, html, errors } — in a page it also adds its CSS, once
-checkPack([{ file, text }, …], { exists })         // { files, errors: [{ file, line, msg }], manifest } — files against each other
+checkPack([{ file, text }, …], { exists, read })   // { files, errors: [{ file, line, msg }], manifest } — files against each other (and the code)
 declare(kindText)                                  // registers the Kind a `kind: Kind` file declares
 exportDoc(text, { target: 'json' })                // { data, text } — a file as data, for a target
 toDna(value, { name, kindName, api, source })      // { kind, data } — any data into DNA: its Kind inferred, and its data
@@ -49,7 +49,7 @@ diff(a, b)                                         // { same, diffs } — two da
   engine's target lives in its own package (Roblox's: `@ruinosus/keepforge-roblox`). Godot and Unreal fit the same.
 - **Neutral types** for what an engine has: `color vector2 vector3 measure measure2 range rect pose option namedColor
   gradient curve`, written `{"$color": [r, g, b]}`; a target translates them.
-- `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, key?, paths?, draw?, mermaid?, present?,
+- `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, key?, paths?, mentions?, draw?, mermaid?, present?,
   export?, exportAll? })` adds a Kind; `use(pack)` adds a pack's Kinds (and its old names' migration).
 - **`migrate(text)`** → `{ text, changed }`: a file written with DNA's names before 2.13.0 (Portuguese: `Tabela`,
   `campos`, `$cor`…, and a pack's) rewritten in English, comments and layout kept; idempotent. The checker refuses an old

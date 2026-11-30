@@ -181,5 +181,24 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(neutral.changed && neutral.text.includes('  tint: {$color: [1, 2, 3]}  # a color\n') && /\$vector3/.test(neutral.text) && !migrate(neutral.text).changed, 'the neutral values too ($cor → $color), anywhere in a file, its comment kept', neutral.text)
 }
 
+// 2.14.0 — a Table points at another Table's rows, and at the code: an inCode column's values are in the code's files
+{
+  const dir = join(here, '../fixtures/code'), root = ['--root', `shop=${join(dir, 'repo-shop')}`]
+  const src = readdirSync(dir).filter((f) => f.endsWith('.dna.yaml')).map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }))
+  const read = (r, f) => (r === 'shop' && existsSync(join(dir, 'repo-shop', f)) ? readFileSync(join(dir, 'repo-shop', f), 'utf8') : undefined)
+  const clean = run(dir, '--check', ...root)
+  ok(clean.status === 0 && /2 files \(Table\)/.test(clean.stdout), 'a Table of flags found in the code and a Table that points at its rows check clean, with the code\'s root', clean.stdout)
+  const edit = (file, from, to) => src.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const ghost = checkPack(edit('flags.table.dna.yaml', '{id: darkMode,', '{id: lightMode,'), { read }).errors
+  ok(ghost.some((e) => e.file === 'flags.table.dna.yaml' && /"lightMode": not in src\/flags\.js \(shop's code\)/.test(e.msg) && e.line > 1) && ghost.some((e) => e.file === 'rollout.table.dna.yaml' && /"darkMode": not one of the rows of flags/.test(e.msg)), 'a flag not in the code is refused on its line, and so is a row that points at a flag no longer there', JSON.stringify(ghost))
+  ok(!checkPack(edit('flags.table.dna.yaml', '{id: darkMode,', '{id: lightMode,')).errors.some((e) => /shop's code/.test(e.msg)), 'without the code\'s root, the code is not read (nothing is refused for it)')
+  ok(check(src[0].text.replace(/\n  code: .*\n/, '\n')).errors.some((e) => /id is inCode: say where the code is/.test(e.msg)), 'an inCode column with no code: {root, files} is told')
+  // a Kind of several words: its file name may put a hyphen between them (and the checker suggests it)
+  const kind = 'apiVersion: github.com/ruinosus/dna/v1\nkind: Kind\nmetadata:\n  name: risk-review\nspec:\n  title: A risk review\n  name: RiskReview\n  owner: github.com/example/team/v1\n  fields: {verdict: text*}\n'
+  const data = 'apiVersion: github.com/example/team/v1\nkind: RiskReview\nmetadata:\n  name: q4\nspec:\n  title: Q4\n  verdict: fine\n'
+  const two = (file) => checkPack([{ file: 'risk-review.kind.dna.yaml', text: kind }, { file, text: data }]).errors
+  ok(!two('q4.risk-review.dna.yaml').length && !two('q4.riskreview.dna.yaml').length && two('q4.risk.dna.yaml').some((e) => /it is q4\.risk-review\.dna\.yaml/.test(e.msg)), 'a Kind of several words names its files with a hyphen between them (q4.risk-review.dna.yaml; the joined form still reads)')
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

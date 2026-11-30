@@ -1,5 +1,11 @@
 # Changelog — dna-notation
 
+## 2.14.0 — 2026-11-30
+
+- `mentions` and `checkPack({ read })` (core); a Table's `code` and `inCode` columns; `--root` reads the code; a file
+  name with a hyphen between a Kind's words (`kebab`). Fixtures `fixtures/code` (made up: a shop's flags and its
+  rollout plan, a Table pointing at a Table).
+
 ## 2.13.0 — 2026-11-30
 
 - English: the core's declaration language, types, Table (was Tabela) and neutral types; the examples (Decision,

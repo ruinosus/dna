@@ -13,10 +13,12 @@ import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.6.0'
+export const version = '0.7.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
+/** A Kind's name with hyphens between its words (RoundtableAnswer → roundtable-answer): a file name may use it. */
+export const kebab = (kind) => String(kind).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
@@ -164,9 +166,10 @@ export function check(text, { file } = {}) {
   if (file !== undefined) {
     const base = String(file).split(/[\\/]/).pop()
     const m = /^([a-z0-9-]+)\.([a-z0-9-]+)\.dna\.yaml$/.exec(base)
-    const want = def && typeof name === 'string' && NAME.test(name) ? `${name}.${doc.kind.toLowerCase()}.dna.yaml` : '<metadata.name>.<kind>.dna.yaml'
+    const want = def && typeof name === 'string' && NAME.test(name) ? `${name}.${kebab(doc.kind)}.dna.yaml` : '<metadata.name>.<kind>.dna.yaml'
     if (!m) errors.push({ line: 1, msg: `file name ${base}: it is ${want}${/\.dna$/.test(base) ? ' (the bare .dna is another format)' : ''}` })
-    else if (def && base !== want) errors.push({ line: 1, msg: `file name ${base}: it is ${want} (metadata.name, then the kind in lowercase)` })
+    // a Kind of several words may also be written with hyphens: RoundtableAnswer → roundtable-answer
+    else if (def && base !== want && base !== `${name}.${doc.kind.toLowerCase()}.dna.yaml`) errors.push({ line: 1, msg: `file name ${base}: it is ${want} (metadata.name, then the kind in lowercase, a hyphen between its words)` })
   }
   if (def) {
     const out = []
@@ -196,8 +199,9 @@ export function check(text, { file } = {}) {
 /** Checks every file and what each says of the others: [{ file, text }] (dna-pack.yaml among them, when the pack has
  * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }.
  * `exists(root, file)` checks the files a Kind points at outside the pack (a Mechanic's `where`, from its game's root):
- * true, false, or undefined when that root was not given (then it is not checked). */
-export function checkPack(sources, { exists } = {}) {
+ * true, false, or undefined when that root was not given (then it is not checked). `read(root, file)` gives a file's text
+ * (or undefined), for the words a Kind says the code holds (`mentions`: a save key, an event's name, a Table's flag). */
+export function checkPack(sources, { exists, read } = {}) {
   const errors = [], files = []
   // first the Kinds the pack declares, so its other files can be of them
   for (const { file, text } of sources) {
@@ -239,6 +243,12 @@ export function checkPack(sources, { exists } = {}) {
     for (const e of kinds[f.kind].packRules?.(f.doc.spec, find, known(), docsOf) ?? []) errors.push({ file: f.file, line: f.at(e.path), msg: e.msg })
     if (exists) for (const p of kinds[f.kind].paths?.(f.doc.spec) ?? []) {
       if (exists(p.root, p.file) === false) errors.push({ file: f.file, line: f.at(p.path), msg: `${p.file}: not in ${p.root}'s repository` })
+    }
+    // a word the game's code holds: in one of the files named, from the game's root (checked when that root is given)
+    if (read) for (const m of kinds[f.kind].mentions?.(f.doc.spec) ?? []) {
+      const texts = m.files.map((x) => read(m.root, x))
+      if (texts.every((t) => t === undefined)) continue
+      if (!texts.some((t) => t?.includes(m.word))) errors.push({ file: f.file, line: f.at(m.path), msg: `${JSON.stringify(m.word)}: not in ${m.files.join(', ')} (${m.root}'s code)` })
     }
   }
   errors.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file < b.file ? -1 : 1))
