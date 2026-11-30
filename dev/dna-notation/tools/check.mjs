@@ -211,6 +211,9 @@ const packSources = readdirSync(packDir).filter((f) => f.endsWith('.dna.yaml') |
     const { errors } = checkPack(src, { exists })
     ok(errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused on its file and line`, JSON.stringify(errors))
   }
+  // 2.11.0: code or behaviour (a camera, a screen) is documented, with no Kind and no coverage
+  const camera = (cov) => ({ file: 'barco-veloz/camera.mecanica.dna.yaml', text: `apiVersion: github.com/ruinosus/keepforge/v1\nkind: Mecanica\nmetadata:\n  name: camera\nspec:\n  title: A câmera da corrida\n  jogo: barco-veloz\n  area: interface\n  resumo: Como a câmera segue o barco.\n  onde: [src/client/Camera.luau]\n  somenteDocumentar: true\n  cobertura: ${cov}\n${cov === 'parcial' ? '  lacunas: [x]\n' : ''}` })
+  ok(!checkPack([...both, camera('nenhuma')], { exists }).errors.length && checkPack([...both, camera('parcial')], { exists }).errors.some((e) => /somenteDocumentar: code is documented/.test(e.msg)), 'code marked somenteDocumentar needs no Kind, and is never «covered»')
   const cli = join(repo, 'npm/dna/cli.mjs')
   spawnSync(process.execPath, [join(repo, 'dev/dna/tools/pack.mjs')], { encoding: 'utf8' })
   const found = spawnSync(process.execPath, [cli, 'find', 'pesca', inv], { encoding: 'utf8' })
@@ -226,6 +229,58 @@ const packSources = readdirSync(packDir).filter((f) => f.endsWith('.dna.yaml') |
   const hard = spawnSync(process.execPath, [cli, 'find', 'hardcoded', inv], { encoding: 'utf8' })
   const ext = spawnSync(process.execPath, [cli, 'find', 'zoneHalf', inv], { encoding: 'utf8' })
   ok(/1 mechanic with «hardcoded»/.test(hard.stdout) && /O chefe do farol/.test(hard.stdout) && /1 mechanic with «zoneHalf»/.test(ext.stdout), 'find finds a mark (hardcoded) and a field an extension asks for (zoneHalf)', hard.stdout + ext.stdout)
+}
+
+// 2.11.0 — a Kind declared in DNA (kind: Kind), the generic Tabela, and the importer from a game's Luau with its round trip
+{
+  const dir = join(here, '../fixtures/declarado')
+  const src = readdirSync(dir).filter((f) => f.endsWith('.dna.yaml') || f === 'dna-pack.yaml').map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }))
+  const clean = checkPack(src)
+  ok(!clean.errors.length && ['Item', 'Receita', 'Tabela'].every((k) => clean.files.some((f) => f.kind === k)), 'a pack with two Kinds it declares (Item, Receita) and a Tabela checks clean, with no change to DNA', JSON.stringify(clean.errors))
+  const edit = (file, from, to) => src.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const cases = [
+    ['a value outside a declared enum', edit('itens.item.dna.yaml', 'raridade: comum, pilha: 50}', 'raridade: epico, pilha: 50}'), /"epico" is not one of comum, raro, lendario/],
+    ['a declared minimum', edit('itens.item.dna.yaml', 'preco: 3,', 'preco: -3,'), /at least 0/],
+    ['a declared list\'s key twice', edit('itens.item.dna.yaml', '{id: pedra,', '{id: madeira,'), /id "madeira" is there twice/],
+    ['a reference to an item that is not there', edit('receitas.receita.dna.yaml', 'faz: perola', 'faz: colar'), /"colar": not one of the itens of any Item/],
+    ['a map key that must be an item', edit('receitas.receita.dna.yaml', 'custo: {pedra: 2}', 'custo: {ouro: 2}'), /"ouro": not one of the itens of any Item/],
+    ['a declared field the file does not have', edit('receitas.receita.dna.yaml', ', estacao: Forja}', '}'), /`estacao` is missing/],
+    ['a Tabela whose weights do not add up', edit('bau.tabela.dna.yaml', 'peso: 5}', 'peso: 6}'), /linhas\.peso adds up to 101, not 100/],
+    ['a Tabela cell of the wrong type', edit('bau.tabela.dna.yaml', 'peso: 25}', 'peso: muito}'), /must be a number/],
+    ['a Tabela column that is not declared', edit('bau.tabela.dna.yaml', 'peso: 70}', 'peso: 70, cor: azul}'), /unknown field `cor`/],
+    ['a Tabela row pointing at no item', edit('bau.tabela.dna.yaml', 'item: perola', 'item: diamante'), /"diamante": not one of the itens/],
+    ['a declaration of a Kind DNA has', edit('item.kind.dna.yaml', 'nome: Item', 'nome: Pesca'), /Pesca is a Kind DNA has already/],
+    ['a declaration with a type that is not one', edit('item.kind.dna.yaml', 'pilha: inteiro', 'pilha: inteirox'), /"inteirox" is not a type/],
+    ['a rule on a field that is not declared', edit('item.kind.dna.yaml', '  exporta: {raiz: itens}', '  regras: [{soma: precos.valor, igual: 1}]\n  exporta: {raiz: itens}'), /precos: no such field in campos/],
+  ]
+  for (const [what, s, want] of cases) {
+    const { errors } = checkPack(s)
+    ok(errors.some((e) => want.test(e.msg) && e.line >= 1), `${what} is refused with its line`, JSON.stringify(errors))
+  }
+  checkPack(src) // the fixtures' own declarations again, after the cases redeclared them
+  const out = mkdtempSync(join(tmpdir(), 'dna-declared-'))
+  const ex = run(dir, '--export', '--out', out)
+  const bau = existsSync(join(out, 'Bau.luau')) ? readFileSync(join(out, 'Bau.luau'), 'utf8') : ''
+  const itens = existsSync(join(out, 'Itens.luau')) ? readFileSync(join(out, 'Itens.luau'), 'utf8') : ''
+  ok(ex.status === 0 && /garantia = 8,/.test(bau) && /linhas = \{/.test(bau) && /^return \{\n\t\{\n\t\tid = "madeira"/m.test(itens), 'a declared Kind and a Tabela export as the game reads them (the root a list, the constants on top)', ex.stdout + bau + itens)
+  const one = run(join(dir, 'itens.item.dna.yaml'), '--check')
+  ok(one.status === 0, 'one file of a declared Kind checks alone: its folder\'s declarations are read first', one.stdout)
+}
+{
+  const imp = join(here, '../fixtures/import')
+  const out = mkdtempSync(join(tmpdir(), 'dna-import-'))
+  const mods = ['Itens', 'Receitas', 'Loja', 'Flags', 'Textos', 'Visual'].map((m) => join(imp, `${m}.luau`))
+  const r = run(...mods, '--import', '--out', out)
+  if (/no lune/.test(r.stdout)) console.log('• no lune here: the importer was not run')
+  else {
+    const same = (r.stdout.match(/round trip .*✓ the same data/g) || []).length
+    ok(r.status === 0 && same === 6, `the importer: 6 made-up Configs (a list, recipes by name with costs, a shop with constants, flags, texts, Roblox types and numeric keys) → DNA → Luau, the same data each (${same}/6)`, r.stdout)
+    ok(/tipo: mapa/.test(readFileSync(join(out, 'receitas.kind.dna.yaml'), 'utf8')) && /chave: id/.test(readFileSync(join(out, 'itens.kind.dna.yaml'), 'utf8')) && /\$Color3: \[90, 235, 225\]/.test(readFileSync(join(out, 'visual.visual.dna.yaml'), 'utf8')), 'and it infers maps, keys and Roblox types, written short')
+    const both = run(out, '--check')
+    ok(both.status === 0 && /12 files/.test(both.stdout), 'what it writes checks as a pack (6 Kinds, 6 files of data)', both.stdout)
+    const code = run(join(imp, 'Codigo.luau'), '--import', '--out', out)
+    ok(code.status === 1 && /code \(a function\) at \.price: not plain data/.test(code.stdout), 'a Config with code in it is told where (not plain data)', code.stdout)
+  }
 }
 
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }

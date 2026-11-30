@@ -11,11 +11,18 @@
 //   … --root <jogo>=<folder>                                       a game's repository: each Mecanica's `onde` files are checked there
 //   node scripts/build.mjs <folder>… --find <text|area|kind|coverage>   the mechanics (Mecanica) that have it, across the packs
 //   node scripts/build.mjs <folder>… --matrix [--out dir]           areas and Kinds by game, each cell its coverage; and the page coverage-matrix.html
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+//   node scripts/build.mjs <Config.luau>… --import [--out dir] [--api github.com/<owner>/v1] [--kind Name] [--name name]
+//                                                                   a game's data module into DNA: the Kind it declares and its data,
+//                                                                   then the round trip (export, compare with the module: the same data?)
+// A file's folder may declare Kinds (<name>.kind.dna.yaml, kind: Kind): they are read first.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { check, checkPack, css, esc, exportDoc, exportPack, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
+import { tmpdir } from 'node:os'
+import { check, checkPack, css, declare, esc, exportDoc, exportPack, PACK_FILE, render, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
+import { names, toDna } from './import.mjs'
 import { find, matrix, matrixPage, matrixText, rows } from './inventory.mjs'
+import { diff, diffText, readData } from './lune.mjs'
 
 use(keepforge)
 const args = process.argv.slice(2)
@@ -28,7 +35,7 @@ const query = value('--find')
 const roots = Object.fromEntries(args.flatMap((a, i) => (args[i - 1] === '--root' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), resolve(a.slice(a.indexOf('=') + 1))]] : [])))
 const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)) : undefined)
 const inventory = flag('--matrix') || query !== undefined
-const targets = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === format))
+const targets = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === format))
 if (!targets.length) {
   console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder>… [--check | --mermaid | --export [luau|json] | --out <folder>]')
   process.exit(1)
@@ -50,6 +57,29 @@ const page = (doc, text, to) => {
 
 for (const target of targets) {
   if (!existsSync(target)) { console.error(`✗ ${target}: no such file or folder`); bad++; continue }
+  if (flag('--import')) {
+    // a game's data module -> the Kind it declares + its data; then export it and compare with the module
+    let data
+    try { data = readData(target) } catch (e) { console.log(`✗ ${target}: ${e.message}`); bad++; continue }
+    const n = names(target), name = value('--name') ?? n.name, kindName = value('--kind') ?? n.kindName
+    const api = value('--api') ?? 'github.com/ruinosus/jogo/v1'
+    const dna = toDna(data, { name, kindName, api, source: basename(target) })
+    const dir = out ?? '.', kindFile = join(dir, `${name}.kind.dna.yaml`), dataFile = join(dir, `${name}.${kindName.toLowerCase()}.dna.yaml`)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(kindFile, dna.kind)
+    writeFileSync(dataFile, dna.data)
+    const d = declare(dna.kind, { file: kindFile })
+    const c = d.errors.length ? d : check(dna.data, { file: dataFile })
+    for (const e of c.errors) console.log(`✗ ${d.errors.length ? kindFile : dataFile}:${e.line}  ${e.msg}`)
+    if (c.errors.length) { bad++; continue }
+    const back = join(mkdtempSync(join(tmpdir(), 'dna-roundtrip-')), `${kindName}.luau`)
+    writeFileSync(back, exportDoc(dna.data, { format: 'luau', file: dataFile }).text)
+    const r = diff(readData(back), data)
+    console.log(`✓ ${target} → ${kindFile} (the Kind ${kindName}) + ${dataFile}`)
+    console.log(`  round trip (import, export to Luau, compare with ${basename(target)}): ${diffText(r).split('\n').pop()}`)
+    if (r.diffs.length) { console.log(diffText(r)); bad++ }
+    continue
+  }
   if (statSync(target).isDirectory()) {
     // a pack: every *.dna.yaml under it, and its dna-pack.yaml
     const paths = walk(target).filter((f) => f.endsWith('.dna.yaml') || basename(f) === PACK_FILE).sort()
@@ -79,6 +109,8 @@ for (const target of targets) {
     continue
   }
   const text = readFileSync(target, 'utf8')
+  // the Kinds its folder declares, first
+  for (const k of readdirSync(dirname(target)).filter((f) => f.endsWith('.kind.dna.yaml'))) declare(readFileSync(join(dirname(target), k), 'utf8'), { file: k })
   const { doc, errors } = check(text, { file: target })
   for (const e of errors) console.log(`✗ ${target}:${e.line}  ${e.msg}`)
   if (errors.length) { bad++; continue }

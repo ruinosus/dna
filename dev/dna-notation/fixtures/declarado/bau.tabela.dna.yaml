@@ -1,0 +1,19 @@
+# A table that needs no Kind of its own: a chest's draw, with its guarantee. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Tabela
+metadata:
+  name: bau
+spec:
+  title: O sorteio do baú
+  de: Sorteio
+  colunas:
+    id: id*
+    item: ref Item.itens*
+    peso: {tipo: numero, min: 0, obrigatorio: true}
+  linhas:
+    - {id: comum, item: madeira, peso: 70}
+    - {id: bom, item: pedra, peso: 25}
+    - {id: raro, item: perola, peso: 5}
+  constantes: {garantia: 8}
+  regras:
+    - {soma: linhas.peso, igual: 100}

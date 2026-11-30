@@ -10,8 +10,9 @@
 //   register(kind, { apiVersion, schema, rules?, draw?, mermaid? })
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
+import { defineKind, KindKind, Tabela } from './define.mjs'
 
-export const version = '0.3.0'
+export const version = '0.4.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -33,6 +34,20 @@ export const known = () => Object.keys(kinds)
 // The core's one Kind: a pack's manifest, dna-pack.yaml in the pack's folder — its name, the Kinds' owners it uses
 // (apiVersion), and the files it exports for a game, each as <Kind>/<metadata.name> to a path, in luau or json.
 export const PACK_FILE = 'dna-pack.yaml'
+// a Kind declared in DNA (kind: Kind) and the generic Tabela: ./define.mjs
+register('Kind', KindKind)
+register('Tabela', Tabela)
+const builtIn = new Set(['Pack', 'Kind', 'Tabela'])
+
+/** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Pesca…) or a core one is not redeclared. */
+export function declare(text, { file } = {}) {
+  const r = check(text, file ? { file } : {})
+  if (r.errors.length || r.kind !== 'Kind') return { errors: r.errors.length ? r.errors : [{ line: 1, msg: 'not a Kind declaration (kind: Kind)' }] }
+  const s = r.doc.spec
+  if (builtIn.has(s.nome) || (kinds[s.nome] && !kinds[s.nome].declared)) return { errors: [{ line: r.at(['spec', 'nome']), msg: `${s.nome} is a Kind DNA has already: declare another name` }] }
+  register(s.nome, defineKind(s))
+  return { kind: s.nome, errors: [] }
+}
 register('Pack', {
   apiVersion: 'github.com/ruinosus/dna/v1',
   schema: {
@@ -67,8 +82,10 @@ function validate(s, v, path, out) {
     return
   }
   const t = s.type
-  const typeOk = !t || (t === 'object' ? v !== null && typeof v === 'object' && !Array.isArray(v)
-    : t === 'array' ? Array.isArray(v) : t === 'integer' ? Number.isInteger(v) : t === 'number' ? typeof v === 'number'
+  // Luau has one empty table: {} is an empty list and [] an empty map
+  const emptyTable = (Array.isArray(v) && !v.length) || (v !== null && typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)
+  const typeOk = !t || (t === 'object' ? v !== null && typeof v === 'object' && (!Array.isArray(v) || emptyTable)
+    : t === 'array' ? Array.isArray(v) || emptyTable : t === 'integer' ? Number.isInteger(v) : t === 'number' ? typeof v === 'number'
       : t === 'boolean' ? typeof v === 'boolean' : t === 'string' ? typeof v === 'string' : true)
   if (!typeOk) { out.push({ path, msg: `${at}: must be ${t === 'object' ? 'a map' : t === 'array' ? 'a list' : `a ${t}`}, not ${show(v)}` }); return }
   if (s.enum && !s.enum.includes(v)) out.push({ path, msg: `${at}: ${show(v)} is not one of ${s.enum.join(', ')}` })
@@ -147,7 +164,7 @@ export function check(text, { file } = {}) {
   }
   if (def) {
     const out = []
-    validate(def.schema, doc.spec, ['spec'], out)
+    validate(def.schemaOf?.(doc.spec) ?? def.schema, doc.spec, ['spec'], out)
     // the rules between fields run on a broken spec too (every error at once); one that trips on a shape the
     // schema already refused adds nothing
     if (def.rules) try { out.push(...def.rules(doc.spec)) } catch {}
@@ -174,6 +191,12 @@ export function check(text, { file } = {}) {
  * true, false, or undefined when that root was not given (then it is not checked). */
 export function checkPack(sources, { exists } = {}) {
   const errors = [], files = []
+  // first the Kinds the pack declares, so its other files can be of them
+  for (const { file, text } of sources) {
+    if (!/^kind:\s*Kind\s*$/m.test(text)) continue
+    const d = declare(text, { file })
+    if (d.errors.length) for (const e of d.errors) errors.push({ file, ...e })
+  }
   for (const { file, text } of sources) {
     const isManifest = String(file).split(/[\\/]/).pop() === PACK_FILE
     const r = check(text, isManifest ? {} : { file })
@@ -216,10 +239,30 @@ export function checkPack(sources, { exists } = {}) {
 
 // ---- export: a file as the data a game reads ---------------------------------------------------------------------
 const LUAU_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
+// Roblox's data types, written as data {"$Color3": [r, g, b]}, back to their constructors
+const n = (xs) => xs.map(String).join(', ')
+const RBX = {
+  $Color3: (a) => `Color3.fromRGB(${n(a)})`,
+  $Vector3: (a) => `Vector3.new(${n(a)})`,
+  $Vector2: (a) => `Vector2.new(${n(a)})`,
+  $UDim: (a) => `UDim.new(${n(a)})`,
+  $UDim2: (a) => `UDim2.new(${n(a)})`,
+  $NumberRange: (a) => `NumberRange.new(${n(a)})`,
+  $Rect: (a) => `Rect.new(${n(a)})`,
+  $CFrame: (a) => `CFrame.new(${n(a)})`,
+  $Enum: (s) => `Enum.${s}`,
+  $BrickColor: (s) => `BrickColor.new(${JSON.stringify(s)})`,
+  $ColorSequence: (ks) => `ColorSequence.new({ ${ks.map(([t, r, g, b]) => `ColorSequenceKeypoint.new(${t}, Color3.fromRGB(${n([r, g, b])}))`).join(', ')} })`,
+  $NumberSequence: (ks) => `NumberSequence.new({ ${ks.map((k) => `NumberSequenceKeypoint.new(${n(k)})`).join(', ')} })`,
+}
+// a key "#5" is the number 5 (a Luau table's numeric key that is not a list's)
+const luauKey = (k) => (/^#-?\d+(\.\d+)?$/.test(k) ? `[${k.slice(1)}]` : LUAU_NAME.test(k) ? k : `[${JSON.stringify(k)}]`)
 function luau(v, ind = '') {
   if (v === null || v === undefined) return 'nil'
   if (typeof v === 'string') return JSON.stringify(v)
   if (typeof v !== 'object') return String(v)
+  const one = !Array.isArray(v) && Object.keys(v).length === 1 && Object.keys(v)[0]
+  if (one && RBX[one]) return RBX[one](v[one])
   const inner = ind + '\t'
   if (Array.isArray(v)) {
     if (!v.length) return '{}'
@@ -228,7 +271,7 @@ function luau(v, ind = '') {
   }
   const keys = Object.keys(v).filter((k) => v[k] !== undefined)
   if (!keys.length) return '{}'
-  return `{\n${keys.map((k) => `${inner}${LUAU_NAME.test(k) ? k : `[${JSON.stringify(k)}]`} = ${luau(v[k], inner)},`).join('\n')}\n${ind}}`
+  return `{\n${keys.map((k) => `${inner}${luauKey(k)} = ${luau(v[k], inner)},`).join('\n')}\n${ind}}`
 }
 
 function serialize(data, format, from) {

@@ -20,6 +20,8 @@ let [skill, ...args] = process.argv.slice(2)
 // the games' inventory, in DNA (dna-notation): dna find <text|area|kind|coverage> <folder…>, dna matrix <folder…>
 if (skill === 'find' && args.length) [skill, args] = ['dna-notation', [...args.slice(1), '--find', args[0]]]
 else if (skill === 'matrix') [skill, args] = ['dna-notation', [...args, '--matrix']]
+// a game's data module into DNA (the Kind it declares and its data), with the round trip: dna import <Config.luau…>
+else if (skill === 'import') [skill, args] = ['dna-notation', [...args, '--import']]
 const build = join(dirname(fileURLToPath(import.meta.url)), 'skills', skill ?? '', 'scripts/build.mjs')
 if (!SKILLS[skill] || !existsSync(build)) {
   if (skill) console.error(`dna: no skill named «${skill}».`)
@@ -27,6 +29,7 @@ if (!SKILLS[skill] || !existsSync(build)) {
   for (const [name, what] of Object.entries(SKILLS)) console.error(`  ${name.padEnd(19)} ${what}`)
   console.error(`\n  ${'find'.padEnd(19)} the games' mechanics that have a text, an area, a Kind or a coverage: dna find <what> <folder…>`)
   console.error(`  ${'matrix'.padEnd(19)} the games' coverage by area and Kind, and its page: dna matrix <folder…> [--out <dir>]`)
+  console.error(`  ${'import'.padEnd(19)} a game's Config.luau into DNA, then back, compared: dna import <file.luau…> [--out <dir>] [--api <owner>]`)
   process.exit(1)
 }
 const r = spawnSync(process.execPath, [build, ...args], { stdio: 'inherit' })

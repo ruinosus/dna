@@ -1,0 +1,9 @@
+apiVersion: github.com/exemplo/jogo/v1
+kind: Receita
+metadata:
+  name: receitas
+spec:
+  title: Receitas
+  receitas:
+    - {id: r_vara, faz: vara_fibra, custo: {madeira: 8, pedra: 6}, estacao: Bancada}
+    - {id: r_colar, faz: perola, custo: {pedra: 2}, estacao: Forja}

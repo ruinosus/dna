@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.10.0"
+  version: "2.11.0"
 ---
 
 # DNA
@@ -71,6 +71,55 @@ node scripts/build.mjs <file> --export luau|json [--shape s] # one file as the g
 
 `Kind/*` exports every file of the Kind (the quests as the game's chain, each after the ones it requires). Fields only
 the engine reads (a localization key, a glow) go under `game:` and are exported as they are.
+
+## A game's data: import it, declare a Kind, or use a Tabela
+
+**Import** a game's data module and get its Kind and its data in DNA, then the round trip — exported back to Luau and
+compared with the module, value by value (needs lune; Roblox types such as `Color3` and `Enum` are kept):
+
+```
+node scripts/build.mjs <Config.luau>… --import --out <folder> [--api github.com/<owner>/v1]
+```
+
+A module with code in it (a function) or that `require`s another is told, with where: it is not plain data. Read the
+Kind it writes, rename what needs a better name, and turn ids into references (`ref Item.itens`).
+
+**Declare a Kind** in a pack, with no change to DNA — `<name>.kind.dna.yaml`:
+
+```yaml
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: receita
+spec:
+  title: The workbench's recipes
+  nome: Receita                      # files of it say kind: Receita
+  dono: github.com/<owner>/v1        # and apiVersion: this
+  campos:
+    receitas:
+      tipo: lista
+      chave: id                      # each row's id; other files point at it: ref Receita.receitas
+      obrigatorio: true
+      de:
+        tipo: objeto
+        campos:
+          id: id*                    # * = required
+          faz: ref Item.itens*       # an id of the list `itens` of an Item file
+          custo: {tipo: mapa, de: inteiro, chave: ref Item.itens}
+          estacao: enum Bancada|Forja*
+          nivel: {tipo: inteiro, min: 1}
+  regras: [{unico: receitas.faz}]    # also {soma: list.field, igual: 100}
+  exporta: {raiz: receitas}          # what the game reads: this field (else the whole spec but title)
+```
+
+Types: `texto inteiro numero booleano id livre`, `enum a|b`, `ref Kind` · `ref Kind.list` · `ref Tabela/name`,
+`lista` (`de`, `chave`, `min`), `objeto` (`campos`), `mapa` (`de`, `chave`), and Roblox's `Color3 Vector3 Vector2 UDim
+UDim2 NumberRange Rect CFrame BrickColor ColorSequence NumberSequence EnumItem`. Long form: `{tipo, obrigatorio, min,
+max, descricao}`.
+
+**A Tabela** (`kind: Tabela`, `apiVersion: github.com/ruinosus/dna/v1`) is for a table that needs no Kind of its own:
+`de` (what a row is: Item, Sorteio…), `colunas` (each a type), `linhas`, `chave`, `constantes` (single values exported
+on top, a guarantee, a cap), `regras`, `exporta: {forma: lista | mapa}`.
 
 ## Kinds of `github.com/ruinosus/keepforge/v1`
 
@@ -174,6 +223,7 @@ is one `Mecanica` file saying where it lives, which Kind says it and how much. S
 | `hardcoded` | constants in code, outside the data: to move to data first |
 | `volume`, `gerado` | its size in words (`"126 flags"`); made by a tool (DNA would read it, or become its source) |
 | `naoCobrir` | `{motivo*}`: never to be covered (a tool's output, a save schema, personal data); then `cobertura: nenhuma` and no `kind` |
+| `somenteDocumentar` | code or behaviour (a camera, a screen, an AI): documented, never data; `cobertura: nenhuma` and no `kind` |
 | `extensoes` | the fields an existing Kind needs to say it: `[{kind*, campos*: [...]}]` |
 
 A Mecanica's name is unique inside its game. Across games:

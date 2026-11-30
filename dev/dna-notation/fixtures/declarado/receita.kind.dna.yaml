@@ -1,0 +1,22 @@
+# Recipes: what they make and what they cost, both pointing at the items of an Item file. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: receita
+spec:
+  title: As receitas da bancada
+  nome: Receita
+  dono: github.com/exemplo/jogo/v1
+  campos:
+    receitas:
+      tipo: lista
+      obrigatorio: true
+      chave: id
+      de:
+        tipo: objeto
+        campos:
+          id: id*
+          faz: ref Item.itens*
+          custo: {tipo: mapa, de: inteiro, chave: ref Item.itens, obrigatorio: true}
+          estacao: enum Bancada|Forja*
+  exporta: {raiz: receitas}

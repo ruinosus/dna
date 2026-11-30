@@ -24,7 +24,7 @@ const Jogo = {
 }
 
 /** The flags of a Mecanica, as words: what search and the matrix page show and find. */
-export const tags = (s) => [s.fonte && s.fonte !== 'jogo' && `fonte ${s.fonte}`, s.somenteLeitura && 'somenteLeitura', s.status, s.hardcoded && 'hardcoded', s.gerado && 'gerado', s.naoCobrir && 'naoCobrir', s.volume].filter(Boolean)
+export const tags = (s) => [s.fonte && s.fonte !== 'jogo' && `fonte ${s.fonte}`, s.somenteLeitura && 'somenteLeitura', s.status, s.hardcoded && 'hardcoded', s.gerado && 'gerado', s.naoCobrir && 'naoCobrir', s.somenteDocumentar && 'somenteDocumentar', s.volume].filter(Boolean)
 
 const Mecanica = {
   // `kind` is required unless the mechanic is never to be covered (naoCobrir): a rule, below
@@ -51,6 +51,7 @@ const Mecanica = {
     volume: { ...str, description: 'its size in words: "126 flags", "~770 keys per language", "11k lines"' },
     gerado: { type: 'boolean', description: 'made by a tool (art, a converter): DNA would only read it, or become its source' },
     naoCobrir: obj(['motivo'], { motivo: str }),
+    somenteDocumentar: { type: 'boolean', description: 'code or behaviour (a camera, a screen, an AI): documented here, never data' },
     extensoes: list(obj(['kind', 'campos'], { kind: { type: 'string', pattern: '^[A-Z][A-Za-z]+$' }, campos: list(str, { minItems: 1 }) }), { description: 'the fields an existing Kind needs to say it' }),
   }),
   rules(s) {
@@ -59,7 +60,8 @@ const Mecanica = {
     if (s.cobertura === 'completa' && (s.lacunas || []).length) e.push({ path: ['spec', 'lacunas'], msg: 'cobertura completa with lacunas: one of them is wrong' })
     if (s.cobertura !== 'completa' && s.cobertura !== 'nenhuma' && !(s.lacunas || []).length) e.push({ path: ['spec', 'cobertura'], msg: 'cobertura parcial: say what the Kind does not say (lacunas)' })
     if (s.proposto && s.cobertura === 'completa') e.push({ path: ['spec', 'proposto'], msg: 'a proposed Kind does not exist yet: the cobertura cannot be completa' })
-    if (!s.kind && !s.naoCobrir) e.push({ path: ['spec'], msg: '`kind` is missing: the DNA Kind that says it (or naoCobrir: {motivo} when it is never to be covered)' })
+    if (!s.kind && !s.naoCobrir && !s.somenteDocumentar) e.push({ path: ['spec'], msg: '`kind` is missing: the DNA Kind that says it (or naoCobrir: {motivo}, or somenteDocumentar: true for code)' })
+    if (s.somenteDocumentar && s.cobertura !== 'nenhuma') e.push({ path: ['spec', 'cobertura'], msg: 'somenteDocumentar: code is documented, not covered: cobertura nenhuma' })
     if (s.naoCobrir && s.cobertura !== 'nenhuma') e.push({ path: ['spec', 'cobertura'], msg: 'naoCobrir: a mechanic never to be covered has cobertura nenhuma' })
     if (s.naoCobrir && (s.extensoes || []).length) e.push({ path: ['spec', 'extensoes'], msg: 'naoCobrir with extensoes: one of them is wrong' })
     if (s.somenteLeitura && s.fonte === 'jogo') e.push({ path: ['spec', 'somenteLeitura'], msg: 'somenteLeitura with fonte jogo: the game owns its data; read-only is a base\'s or a tool\'s' })

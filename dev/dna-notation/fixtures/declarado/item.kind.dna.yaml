@@ -1,0 +1,22 @@
+# A squad declares a Kind of its own: no change to DNA. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: item
+spec:
+  title: Os itens do jogo
+  nome: Item
+  dono: github.com/exemplo/jogo/v1
+  campos:
+    itens:
+      tipo: lista
+      obrigatorio: true
+      chave: id
+      de:
+        tipo: objeto
+        campos:
+          id: id*
+          preco: {tipo: inteiro, min: 0, obrigatorio: true}
+          raridade: enum comum|raro|lendario*
+          pilha: inteiro
+  exporta: {raiz: itens}

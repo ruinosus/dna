@@ -1,0 +1,11 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Pack
+metadata:
+  name: jogo-exemplo
+spec:
+  title: Um jogo de exemplo com Kinds declarados e uma Tabela
+  uses: [github.com/exemplo/jogo/v1, github.com/ruinosus/dna/v1]
+  exports:
+    - {file: Item/itens, to: Itens.luau, format: luau}
+    - {file: Receita/receitas, to: Receitas.luau, format: luau}
+    - {file: Tabela/bau, to: Bau.luau, format: luau}
