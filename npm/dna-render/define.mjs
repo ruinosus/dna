@@ -13,12 +13,13 @@
 //   {tipo: mapa, de: <type>, chave: <ref type>}                   an object whose keys are ids, each value of a type
 //   {tipo: inteiro, min: 0, max: 100, obrigatorio: true, descricao: …}
 const SCALAR = { texto: { type: 'string' }, inteiro: { type: 'integer' }, numero: { type: 'number' }, booleano: { type: 'boolean' }, id: { type: 'string', pattern: '^[A-Za-z0-9_.-]+$' }, livre: {} }
-// Roblox's data types, as the importer writes them ({"$Color3": [r, g, b]}, {"$EnumItem"…}: see the exporter)
-export const ROBLOX = ['Color3', 'Vector3', 'Vector2', 'UDim', 'UDim2', 'NumberRange', 'Rect', 'CFrame', 'BrickColor', 'ColorSequence', 'NumberSequence', 'EnumItem']
-for (const r of ROBLOX) {
-  const key = r === 'EnumItem' ? '$Enum' : `$${r}`
-  SCALAR[r] = { type: 'object', additionalProperties: false, required: [key], properties: { [key]: {} }, description: `a Roblox ${r}` }
-}
+// The values an engine has and plain data has not, under neutral names — written {"$cor": [r, g, b]}: an engine's
+// target translates each to its own (a colour, a vector, a size, an option of the engine's lists…).
+//   cor [r, g, b] 0-255 · vetor2 [x, y] · vetor3 [x, y, z] · medida [escala, pixels] · medida2 [ex, px, ey, py]
+//   faixa [min, max] · retangulo [x0, y0, x1, y1] · pose [12 numbers: position and rotation] · opcao "Lista.Item"
+//   corNomeada "nome" · gradiente [[t, r, g, b]…] · curva [[t, valor, envelope]…]
+export const NEUTRAL = ['cor', 'vetor2', 'vetor3', 'medida', 'medida2', 'faixa', 'retangulo', 'pose', 'opcao', 'corNomeada', 'gradiente', 'curva']
+for (const t of NEUTRAL) SCALAR[t] = { type: 'object', additionalProperties: false, required: [`$${t}`], properties: { [`$${t}`]: {} }, description: `a ${t}` }
 export const TYPES = [...Object.keys(SCALAR), 'enum', 'ref', 'lista', 'objeto', 'mapa']
 
 /** A type as its long form: { tipo, obrigatorio, … } (throws on a type it does not know). */
@@ -209,4 +210,9 @@ export const Tabela = {
     return s.constantes ? { ...s.constantes, [s.exporta?.campo ?? 'linhas']: rows } : rows
   },
   draw: (s, doc, esc) => drawData({ title: s.title, ...(s.constantes ?? {}), [s.de ?? 'linhas']: s.linhas }, esc),
+  // presented a row at a time: the row lit, its cells told
+  present: {
+    items: (s) => s.linhas ?? [], selector: '.dna-rows tbody tr',
+    say: (row) => Object.entries(row).map(([k, v]) => `${k}: ${v && typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · '),
+  },
 }

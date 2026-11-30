@@ -1,0 +1,10 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Pack
+metadata:
+  name: equipe
+spec:
+  title: A equipe — decisões e riscos
+  uses: [github.com/exemplo/equipe/v1, github.com/ruinosus/dna/v1]
+  exports:
+    - {file: Decisao/decisoes, to: decisoes.json, target: json}
+    - {file: Tabela/riscos, to: riscos.json, target: json}

@@ -2,9 +2,11 @@
 
 ## 2.12.0 — 2026-11-30
 
-- `src/lune.mjs` runs each module inside its repository's tree, placed by the Rojo project. Code and engine values are
-  left out and listed. `math.huge` and float32 values come back the same. In `build.mjs --import`, names never collide,
-  and one module's failure does not stop the others. New fixture: `fixtures/import-rojo`, made up.
+- Neutral: the core names no engine (targets, its own json; neutral types for an engine's values); the importer
+  takes any JSON (core infer.mjs); the examples, the demo and the paste-and-see page are a team's (a declared Kind, a
+  Tabela), and a Tabela presents a row at a time. The games — their Kinds, the target roblox and its importer, the
+  inventory, the blind test of the names — moved to ruinosus/keepforge (packages/dna-games, skill keepforge:dna-jogos);
+  until 3.0.0 their files still check here and find/matrix still run, with a word that they moved.
 
 ## 2.11.0 — 2026-11-30
 

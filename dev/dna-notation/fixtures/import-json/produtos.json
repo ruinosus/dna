@@ -1,0 +1,5 @@
+[
+  { "id": "caderno", "preco": 12.5, "estoque": 40, "tags": ["papelaria"] },
+  { "id": "caneta", "preco": 3, "estoque": 200 },
+  { "id": "mochila", "preco": 89.9, "estoque": 7, "tags": ["escola", "viagem"] }
+]

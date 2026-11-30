@@ -20,7 +20,7 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
 </style></head><body>
 <header><h1>DNA — paste and see</h1><p>Paste a DNA file: it is checked against its Kind and drawn as you type. The link keeps the text: share it.</p></header>
 <main>
-<div><div class="bar"><button data-ex="fluxo">Fluxo</button><button data-ex="quest">Quest</button><button data-ex="bad">Fluxo with errors</button><button id="share">Copy link</button><button id="present">▶ Present</button></div>
+<div><div class="bar"><button data-ex="tabela">Tabela</button><button data-ex="kind">A Kind declared</button><button data-ex="bad">With errors</button><button id="share">Copy link</button><button id="present">▶ Present</button></div>
 <textarea id="src" spellcheck="false" aria-label="DNA text"></textarea></div>
 <div class="view"><div id="status" role="status"></div><div id="out"></div>
 <details><summary>The same drawing as Mermaid (for GitHub)</summary><pre id="mmd"></pre></details></div>
@@ -28,46 +28,56 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
 <script>{{JS}}</script>
 <script>
 const EX = {
-fluxo: `apiVersion: github.com/ruinosus/keepforge/v1
-kind: Fluxo
+tabela: `apiVersion: github.com/ruinosus/dna/v1
+kind: Tabela
 metadata:
-  name: pescaria
+  name: riscos
 spec:
-  title: Pescaria
-  start: lancar
-  phases:
-    - {id: lancar, secs: 0.8, input: segurar, camera: {shot: ombro, fov: 70}, next: [espera]}
-    - {id: espera, secs: "3-9", camera: {shot: aberto, fov: 80}, next: [fisgada]}
-    - {id: fisgada, secs: 1.2, input: tocar, camera: {shot: close, fov: 50}, next: [puxar, escapa]}
-    - {id: puxar, secs: "2-6", input: segurar, camera: {shot: close, fov: 50}, next: [captura, escapa]}
-    - {id: captura, secs: 1.5, camera: {shot: aberto, fov: 70}, end: true}
-    - {id: escapa, secs: 1, end: true}
+  title: Riscos do projeto
+  de: Risco
+  colunas:
+    id: id*
+    risco: texto*
+    probabilidade: enum baixa|media|alta*
+    impacto: {tipo: inteiro, min: 1, max: 5, obrigatorio: true}
+  linhas:
+    - {id: r1, risco: O fornecedor atrasa a API, probabilidade: media, impacto: 4}
+    - {id: r2, risco: A migração perde dados, probabilidade: baixa, impacto: 5}
+    - {id: r3, risco: A equipe fica sem QA em dezembro, probabilidade: alta, impacto: 3}
 `,
-quest: `apiVersion: github.com/ruinosus/keepforge/v1
-kind: Quest
+kind: `apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
 metadata:
-  name: primeira-cioba
+  name: decisao
 spec:
-  title: Primeira cioba
-  giver: Zé
-  requires: [primeira-pescaria]
-  steps:
-    - {goal: ir, target: recife}
-    - {goal: pescar, target: cioba, count: 3}
-    - {goal: entregar, target: Zé}
-  reward: {xp: 50, coins: 20, item: isca de camarão}
+  title: The team's decision record
+  nome: Decisao
+  dono: github.com/exemplo/equipe/v1
+  campos:
+    decisoes:
+      tipo: lista
+      chave: id
+      de:
+        tipo: objeto
+        campos:
+          id: id*
+          titulo: texto*
+          status: enum proposta|aceita|substituida*
+          substitui: ref Decisao.decisoes
 `,
-bad: `apiVersion: github.com/ruinosus/keepforge/v1
-kind: Fluxo
+bad: `apiVersion: github.com/ruinosus/dna/v1
+kind: Tabela
 metadata:
-  name: pescaria
+  name: riscos
 spec:
-  title: Pescaria
-  start: lancar
-  phases:
-    - {id: lancar, secs: 0.8, camera: {shot: drone, fov: 70}, next: [espera]}
-    - {id: espera, secs: "3 a 9", next: [fisgda]}
-    - {id: fisgada, secs: 1.2, end: true}
+  title: Riscos do projeto
+  colunas:
+    id: id*
+    probabilidade: enum baixa|media|alta*
+    impacto: {tipo: inteiro, min: 1, max: 5}
+  linhas:
+    - {id: r1, probabilidade: talvez, impacto: 9}
+    - {id: r1, probabilidade: alta, impacto: 3, dono: Ana}
 `}
 const src = document.getElementById('src'), out = document.getElementById('out'), status = document.getElementById('status'), mmd = document.getElementById('mmd')
 function draw () {
@@ -82,7 +92,7 @@ const enc = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)))
 const dec = (b) => new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)))
 let fromLink = null
 try { if (location.hash.startsWith('#t=')) fromLink = dec(decodeURIComponent(location.hash.slice(3))) } catch {}
-load(fromLink ?? EX.fluxo)
+load(fromLink ?? EX.tabela)
 src.addEventListener('input', draw)
 for (const b of document.querySelectorAll('[data-ex]')) b.addEventListener('click', () => load(EX[b.dataset.ex]))
 document.getElementById('present').addEventListener('click', () => DNA.present(src.value))

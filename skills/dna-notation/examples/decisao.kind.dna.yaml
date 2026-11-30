@@ -1,0 +1,25 @@
+# A team declares a Kind of its own — no change to DNA: a record of its decisions.
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: decisao
+spec:
+  title: The team's decision record
+  nome: Decisao
+  dono: github.com/exemplo/equipe/v1
+  campos:
+    decisoes:
+      tipo: lista
+      obrigatorio: true
+      chave: id
+      de:
+        tipo: objeto
+        campos:
+          id: id*
+          titulo: texto*
+          data: {tipo: texto, obrigatorio: true, descricao: "YYYY-MM-DD"}
+          status: enum proposta|aceita|substituida*
+          escolha: texto*
+          porque: texto
+          substitui: ref Decisao.decisoes
+  exporta: {raiz: decisoes}
