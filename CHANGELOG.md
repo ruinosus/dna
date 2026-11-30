@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.10.0 — 2026-11-30
+
+**The inventory says what the squads' first inventories needed**, and **npm publishes itself.**
+
+- **New Mecanica fields** (`@ruinosus/keepforge-kinds` 0.4.0):
+  - `fonte` (`jogo`, `base`, `ferramenta`) and `somenteLeitura`: data of a read-only base, where a change becomes a
+    patch and the game reads a mirror;
+  - `status` (`proposta`, `aprovado`);
+  - `hardcoded`, for constants in code that should move to data first;
+  - `volume` (`"126 flags"`) and `gerado` (made by a tool);
+  - `naoCobrir: {motivo}`, for what is never to be covered: a tool's output, a save schema, personal data. It requires
+    `cobertura: nenhuma` and no `kind`;
+  - `extensoes: [{kind, campos}]`, the fields an existing Kind needs.
+- The checker refuses: a mechanic with no Kind that is not `naoCobrir`, `naoCobrir` with any coverage other than
+  `nenhuma`, an extension of a Kind DNA does not know, and read-only data owned by the game.
+- `dna matrix` counts the marks apart (hardcoded, somenteLeitura, proposta, extensoes, naoCobrir); `naoCobrir` is not
+  a gap in its cells. `dna find` finds a mark (`hardcoded`) and a field an extension asks for. The matrix page shows
+  both.
+- **npm without a token**: `.github/workflows/publish-npm.yml` publishes, on each GitHub release, the packages whose
+  version is not on npm yet. It uses npm's Trusted Publishing (OIDC: no token, no one-time code), and runs once the
+  owner has registered each package's trusted publisher and set `NPM_TRUSTED_PUBLISHING` (`CONTRIBUTING.md`).
+
 ## 2.9.0 — 2026-11-30
 
 **The games' inventory, in DNA.** The owner wants one language for searching what each game has, filled in by each

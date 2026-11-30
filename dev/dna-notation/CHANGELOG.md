@@ -1,5 +1,11 @@
 # Changelog — dna-notation
 
+## 2.10.0 — 2026-11-30
+
+- New Mecanica fields from the squads' first inventories: `fonte`, `somenteLeitura`, `status`, `hardcoded`, `volume`,
+  `gerado`, `naoCobrir` and `extensoes`, with their rules. The matrix counts the marks apart, and find finds them.
+  The squad's guide explains each one. The fixtures are made up.
+
 ## 2.9.0 — 2026-11-30
 
 - The games' inventory: the Jogo and Mecanica Kinds, checked against the pack and (with `--root`) the game's repository;

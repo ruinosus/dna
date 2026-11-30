@@ -1,9 +1,12 @@
 {
   "name": "@ruinosus/keepforge-kinds",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The game factory's Kinds for DNA (github.com/ruinosus/keepforge/v1): Mesa, Fluxo, Quest, Pesca, Album, Gdd, Jogo and Mecanica — their schemas, the rules a schema cannot say, their drawings and their Mermaid. A pack for @ruinosus/dna-render.",
   "type": "module",
-  "exports": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs",
+    "./inventario.mjs": "./inventario.mjs"
+  },
   "files": [
     "*.mjs",
     "README.md"
