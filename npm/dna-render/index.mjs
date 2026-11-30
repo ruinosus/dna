@@ -13,7 +13,7 @@ import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.9.0'
+export const version = '0.10.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/

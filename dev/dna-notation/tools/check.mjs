@@ -214,6 +214,8 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   registerTarget({ name: 'notes-echo', serialize: (data, o) => JSON.stringify(o.notes ?? null) })
   const echo = exportDoc(T('[{key: a, value: true}]', '{as: map, keys: [key], value: value, comments: {a: the a flag}, types: {a: boolean}}', '{key: id*, value: boolean*}'), { target: 'notes-echo' })
   ok(echo.ok && echo.text === '{"comments":{"a":"the a flag"},"types":{"a":"boolean"}}', 'the export\'s comments and types reach the target (notes), for it to write if it can', echo.text)
+  const named = exportDoc(T('[{key: a, value: true}]', '{as: map, keys: [key], value: value, header: The flags, order: alpha, name: Flags}', '{key: id*, value: boolean*}'), { target: 'notes-echo' })
+  ok(named.ok && /"header":"The flags","order":"alpha","name":"Flags"/.test(named.text), 'and its header, order and name (2.17.0)', named.text)
 }
 
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }

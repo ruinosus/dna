@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.17.0 — 2026-11-30
+
+- An export may also say its `header` (the text on top of the file), its `order` (`source`, as written, or `alpha`) and
+  its `name` (the name a target gives the data): with `comments` and `types`, they reach the target as `notes`.
+- `@ruinosus/dna-render` 0.10.0.
+
 ## 2.16.0 — 2026-11-30
 
 - **A Table as a map of scalars or a nested map.** `export: {as: map, keys: [...], value: <column>}` files each row
