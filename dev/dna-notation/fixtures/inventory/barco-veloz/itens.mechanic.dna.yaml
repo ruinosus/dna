@@ -1,0 +1,19 @@
+# Made up: data of the base the game is built on, read-only (a change is a patch; the game reads a mirror).
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mechanic
+metadata:
+  name: itens
+spec:
+  title: Itens da base
+  game: barco-veloz
+  area: economy
+  summary: Os itens que a base traz, com preço e pilha.
+  where: [src/data/itens.json]
+  source: base
+  readOnly: true
+  volume: 300 itens
+  generated: true
+  kind: Item
+  proposed: true
+  coverage: none
+  exports: src/data/itens-espelho.json

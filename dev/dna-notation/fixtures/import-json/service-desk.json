@@ -1,0 +1,11 @@
+{
+  "hours": { "opens": "08:00", "closes": "18:00" },
+  "slaHours": 4,
+  "queues": {
+    "hr": { "people": 3, "priority": "medium" },
+    "it": { "people": 5, "priority": "high" },
+    "finance": { "people": 2, "priority": "low" }
+  },
+  "channels": ["chat", "email", "phone"],
+  "active": true
+}

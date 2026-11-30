@@ -8,16 +8,16 @@ core: the schemas are data, the drawings are the pack's own.
 
 | Kind | What | Drawn as · presented by | Export |
 |---|---|---|---|
-| `Mesa` | the minutes of a roundtable between AIs: positions by round, what all agree, facts checked, the owner's decisions | checked (no drawing yet) | its spec |
-| `Fluxo` | the phases of a player's move, each with its time, input and camera, and the phases that follow | phases and arrows · a phase; Mermaid `stateDiagram-v2` | its spec |
+| `Roundtable` | the minutes of a roundtable between AIs: positions by round, what all agree, facts checked, the owner's decisions | checked (no drawing yet) | its spec |
+| `Flow` | the phases of a player's move, each with its time, input and camera, and the phases that follow | phases and arrows · a phase; Mermaid `stateDiagram-v2` | its spec |
 | `Quest` | who gives it, the quests before it, its steps (each with the game `event` that counts it and its `filter`) and its reward (`xp`, `shells`, the skill it `teaches`) | a card with the steps · a step; Mermaid `flowchart` | the game's row; `Quest/*` the chain |
-| `Pesca` | a game's fishing: rarities and chances, fish by zone and hour, rods, baits and recipes, special areas with their rule, the fishing level | a table by rarity, cards · a rarity | by shape: `all`, `pesca3tempos`, `varas`, `isca`, `misticos`, `nivel` |
+| `Fishing` | a game's fishing: rarities and chances, fish by zone and hour, rods, baits and recipes, special areas with their rule, the fishing level | a table by rarity, cards · a rarity | by shape: `all`, `fish-table`, `rods`, `baits`, `mystic-spots`, `level` |
 | `Album` | a sticker album: pages by region, stickers numbered by order, hints, rewards, tabs that open later | pages of stickers · a page | the album's pages |
 | `Gdd` | a design document: pitch, pillars, loop, systems pointing at the pack's files, open questions | pillars, loop, systems · a system | its spec |
-| `Jogo` | a game of the factory: repository, state, owning squad, base, data folders | a card | its spec |
-| `Mecanica` | one mechanic of a game: area, where it lives (`onde`), the Kind that says it, coverage, gaps, owner, shared with | a card with its coverage | its spec |
+| `Game` | a game of the factory: repository, state, owning squad, base, data folders | a card | its spec |
+| `Mechanic` | one mechanic of a game: area, where it lives (`where`), the Kind that says it, coverage, gaps, owner, shared with | a card with its coverage | its spec |
 
-What a schema cannot say is checked too: a Fluxo's `next` names a phase and every phase is reached; a Pesca's chances
+What a schema cannot say is checked too: a Flow's `next` names a phase and every phase is reached; a Fishing's chances
 add up to 100, its rods stay under the caps, its milestones rise, every id is there once; an Album's species are each
 a sticker once. In a pack: a Quest's `requires` and the fish it asks for, an Album's species and its pages' zones, a
 spot's baits and fish, a Gdd's files.
@@ -27,3 +27,6 @@ import { use } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 use(keepforge)
 ```
+
+Since 0.7.0 every name is English; the pack also carries the old names' migration (`renamed`, `migrate`), which
+`keepforge-dna --migrate` (dna migrate-names) applies to a folder.

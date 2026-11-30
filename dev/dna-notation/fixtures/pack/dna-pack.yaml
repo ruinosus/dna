@@ -6,6 +6,6 @@ spec:
   title: Jogo de pesca (exemplo para testar a ferramenta)
   uses: [github.com/ruinosus/keepforge/v1]
   exports:
-    - {file: Pesca/pesca, to: export/Pesca.luau, format: luau}
+    - {file: Fishing/pesca, to: export/Pesca.luau, format: luau}
     - {file: Album/album, to: export/Album.json, format: json}
     - {file: Quest/*, to: export/Quests.luau, format: luau}

@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.13.0 — 2026-11-30
+
+**DNA speaks English.** Every name DNA gives is English now: the Kinds, their fields, their values and the types.
+Nobody used the Portuguese names yet, so they are renamed at once, with one release of warning instead of a long
+alias period. The text a file holds (titles, rows, notes, a game's summaries) stays in its team's language.
+
+- **The core.** A declared Kind says `name`, `owner`, `label`, `description`, `fields`, `rules` (`sum`, `equals`,
+  `tolerance`, `unique`) and `export` (`root`, `omit`). The types are `text integer number boolean id any enum ref list
+  object map`, written long as `{type, of, key, fields, required, values, description}`. `Tabela` is **`Table`**:
+  `of`, `key`, `columns`, `rows`, `constants`, `rules`, `export: {as: list | map, field}`.
+- **Neutral types:** `color vector2 vector3 measure measure2 range rect pose option namedColor gradient curve`,
+  written `{"$color": [r, g, b]}`.
+- **The game Kinds** (in the keepforge plugin, still checked here until 3.0.0): Mesa → `Roundtable`, Fluxo → `Flow`,
+  Pesca → `Fishing`, Jogo → `Game`, Mecanica → `Mechanic`, with their fields (`game`, `summary`, `where`,
+  `coverage: none | partial | complete`, `gaps`, `sharedWith`, `doNotCover: {reason}`, `documentOnly`…), the areas
+  (`fishing`, `construction`, `progression`, `monetization`…), the Quest goals (`go talk fish collect deliver
+  repair defeat mine hook finish`) and the camera shots. The skill is now `keepforge:dna-games`.
+- **`dna migrate-names <folder>`** rewrites a folder's files with the old names, in place. It renames the Kinds, the
+  fields and the values (the core's and those of the packs in use), and file names such as `x.mecanica.dna.yaml` →
+  `x.mechanic.dna.yaml`. Only the renamed words change: comments, spacing and quotes stay byte for byte, and a
+  second run changes nothing. It is `--migrate` in `scripts/build.mjs` and in `npx @ruinosus/keepforge-dna`, and
+  `migrate(text)` in the core.
+- **The checker refuses an old name** and says `run dna migrate-names` (`kind "Tabela" is now Table…`).
+- The examples, the fixtures, the paste-and-see page, the demo, the guides and the messages are in English.
+  Proven on a private copy of a real game's inventory (108 files): all of them migrated and checked clean, a second
+  run changed nothing, and no line of a game's text changed.
+- `@ruinosus/dna-render` 0.6.0.
+
 ## 2.12.0 — 2026-11-30
 
 **DNA stays neutral, and the games move out.** The `dna` plugin is for work: way-of-working, process-simulation,

@@ -1,7 +1,7 @@
 # A made-up fishing game in DNA, in the shape of a real game's Config (rarities, fish, rods, baits, special areas,
 # the fishing level): it exercises the Kinds, the pack's checks and the exporter.
 apiVersion: github.com/ruinosus/keepforge/v1
-kind: Pesca
+kind: Fishing
 metadata:
   name: pesca
 spec:
@@ -21,8 +21,8 @@ spec:
     - {id: peixe_espada, rarity: epic, weight: 14, price: 80, item: tuna, zones: [OpenSea], hour: night}
     - {id: caranguejo_azul, rarity: legendary, weight: 5, price: 250, item: sardine, zones: [Reef, Wreckage], kind: fantastic}
     - {id: baleia_noturna, rarity: mythic, weight: 100, price: 3000, item: tuna, zones: [OpenSea], hour: night, kind: fantastic}
-    - {id: iara, rarity: mythic, weight: 60, price: 3200, item: tuna, hour: night, kind: encantado, only: recife}
-    - {id: boto, rarity: mythic, weight: 150, price: 2800, item: mackerel, zones: [Reef], hour: day, kind: encantado}
+    - {id: iara, rarity: mythic, weight: 60, price: 3200, item: tuna, hour: night, kind: enchanted, only: recife}
+    - {id: boto, rarity: mythic, weight: 150, price: 2800, item: mackerel, zones: [Reef], hour: day, kind: enchanted}
   rods:
     - {id: rod, reach: 1, zone: 0, luck: 0}
     - {id: rod_fibra, reach: 1.2, zone: 0.1, luck: 0.05, recipe: {station: Workbench, level: 2, cost: {wood: 6, stone: 4}}}
@@ -37,7 +37,7 @@ spec:
       recipe: {station: Workbench, level: 4, makes: 5, cost: {raw_tuna: 1, stone: 2}}
   areas:
     - id: farol
-      type: mistico
+      type: mystic
       name: Farol
       center: {x: 300, z: -200}
       radius: 35
@@ -47,7 +47,7 @@ spec:
       when: {hour: night, weathers: [clear, fog], baits: [isca_luz, raw_tuna]}
       pool: [caranguejo_azul, baleia_noturna]
     - id: recife
-      type: recife
+      type: reef
       name: Recife escondido
       center: {x: -400, z: 400}
       radius: 80

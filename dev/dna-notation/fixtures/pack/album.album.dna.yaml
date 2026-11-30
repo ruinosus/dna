@@ -5,7 +5,7 @@ metadata:
   name: album
 spec:
   title: Álbum (exemplo)
-  pesca: pesca
+  fishing: pesca
   pageSize: 6
   hints: [zone, hour, bait]
   pages:

@@ -20,7 +20,7 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
 </style></head><body>
 <header><h1>DNA — paste and see</h1><p>Paste a DNA file: it is checked against its Kind and drawn as you type. The link keeps the text: share it.</p></header>
 <main>
-<div><div class="bar"><button data-ex="tabela">Tabela</button><button data-ex="kind">A Kind declared</button><button data-ex="bad">With errors</button><button id="share">Copy link</button><button id="present">▶ Present</button></div>
+<div><div class="bar"><button data-ex="table">Table</button><button data-ex="kind">A Kind declared</button><button data-ex="bad">With errors</button><button id="share">Copy link</button><button id="present">▶ Present</button></div>
 <textarea id="src" spellcheck="false" aria-label="DNA text"></textarea></div>
 <div class="view"><div id="status" role="status"></div><div id="out"></div>
 <details><summary>The same drawing as Mermaid (for GitHub)</summary><pre id="mmd"></pre></details></div>
@@ -28,56 +28,56 @@ summary{cursor:pointer;color:var(--mut);font-size:14px}
 <script>{{JS}}</script>
 <script>
 const EX = {
-tabela: `apiVersion: github.com/ruinosus/dna/v1
-kind: Tabela
+table: `apiVersion: github.com/ruinosus/dna/v1
+kind: Table
 metadata:
-  name: riscos
+  name: risks
 spec:
-  title: Riscos do projeto
-  de: Risco
-  colunas:
+  title: Project risks
+  of: Risk
+  columns:
     id: id*
-    risco: texto*
-    probabilidade: enum baixa|media|alta*
-    impacto: {tipo: inteiro, min: 1, max: 5, obrigatorio: true}
-  linhas:
-    - {id: r1, risco: O fornecedor atrasa a API, probabilidade: media, impacto: 4}
-    - {id: r2, risco: A migração perde dados, probabilidade: baixa, impacto: 5}
-    - {id: r3, risco: A equipe fica sem QA em dezembro, probabilidade: alta, impacto: 3}
+    risk: text*
+    likelihood: enum low|medium|high*
+    impact: {type: integer, min: 1, max: 5, required: true}
+  rows:
+    - {id: r1, risk: The vendor delays the API, likelihood: medium, impact: 4}
+    - {id: r2, risk: The migration loses data, likelihood: low, impact: 5}
+    - {id: r3, risk: The team has no QA in December, likelihood: high, impact: 3}
 `,
 kind: `apiVersion: github.com/ruinosus/dna/v1
 kind: Kind
 metadata:
-  name: decisao
+  name: decision
 spec:
   title: The team's decision record
-  nome: Decisao
-  dono: github.com/exemplo/equipe/v1
-  campos:
-    decisoes:
-      tipo: lista
-      chave: id
-      de:
-        tipo: objeto
-        campos:
+  name: Decision
+  owner: github.com/example/team/v1
+  fields:
+    decisions:
+      type: list
+      key: id
+      of:
+        type: object
+        fields:
           id: id*
-          titulo: texto*
-          status: enum proposta|aceita|substituida*
-          substitui: ref Decisao.decisoes
+          title: text*
+          status: enum proposed|accepted|superseded*
+          supersedes: ref Decision.decisions
 `,
 bad: `apiVersion: github.com/ruinosus/dna/v1
-kind: Tabela
+kind: Table
 metadata:
-  name: riscos
+  name: risks
 spec:
-  title: Riscos do projeto
-  colunas:
+  title: Project risks
+  columns:
     id: id*
-    probabilidade: enum baixa|media|alta*
-    impacto: {tipo: inteiro, min: 1, max: 5}
-  linhas:
-    - {id: r1, probabilidade: talvez, impacto: 9}
-    - {id: r1, probabilidade: alta, impacto: 3, dono: Ana}
+    likelihood: enum low|medium|high*
+    impact: {type: integer, min: 1, max: 5}
+  rows:
+    - {id: r1, likelihood: maybe, impact: 9}
+    - {id: r1, likelihood: high, impact: 3, owner: Ana}
 `}
 const src = document.getElementById('src'), out = document.getElementById('out'), status = document.getElementById('status'), mmd = document.getElementById('mmd')
 function draw () {
@@ -92,7 +92,7 @@ const enc = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)))
 const dec = (b) => new TextDecoder().decode(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)))
 let fromLink = null
 try { if (location.hash.startsWith('#t=')) fromLink = dec(decodeURIComponent(location.hash.slice(3))) } catch {}
-load(fromLink ?? EX.tabela)
+load(fromLink ?? EX.table)
 src.addEventListener('input', draw)
 for (const b of document.querySelectorAll('[data-ex]')) b.addEventListener('click', () => load(EX[b.dataset.ex]))
 document.getElementById('present').addEventListener('click', () => DNA.present(src.value))

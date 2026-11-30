@@ -9,7 +9,7 @@ are declared in DNA, and an engine's file format is a *target* in that engine's 
 ```html
 <pre class="dna" data-present>
 apiVersion: github.com/ruinosus/dna/v1
-kind: Tabela
+kind: Table
 …
 </pre>
 <script src="dna-render.global.js"></script>
@@ -24,7 +24,7 @@ of Kinds adds itself after it (for the factory's games: keepforge's `keepforge-d
 ## Present
 
 `DNA.present(el | text | [{ title, text }])` shows a block full screen as slides: the whole drawing, then one item at
-a time — a Tabela's row, or what a pack's Kind tells (`present: { items, selector, say }`) — lit and told below. ← →
+a time — a Table's row, or what a pack's Kind tells (`present: { items, selector, say }`) — lit and told below. ← →
 (space, PageUp/PageDown) move, **Esc** closes, **F** is full screen, a swipe moves on a phone. It returns
 `{ show(n), update(blocks), close() }`. `DNA.slides(blocks)` builds the same slides without a page, and
 `DNA.paint(el, slide)` draws one into your own frame.
@@ -34,7 +34,7 @@ a time — a Tabela's row, or what a pack's Kind tells (`present: { items, selec
 ```js
 import { check, checkPack, declare, render, exportDoc, exportPack, toDna, diff, registerTarget, use } from '@ruinosus/dna-render'
 
-check(text, { file: 'riscos.tabela.dna.yaml' })    // { doc, kind, errors: [{ line, msg }] } — every error at once
+check(text, { file: 'risks.table.dna.yaml' })      // { doc, kind, errors: [{ line, msg }] } — every error at once
 render(text)                                       // { ok, kind, html, errors } — in a page it also adds its CSS, once
 checkPack([{ file, text }, …], { exists })         // { files, errors: [{ file, line, msg }], manifest } — files against each other
 declare(kindText)                                  // registers the Kind a `kind: Kind` file declares
@@ -44,13 +44,16 @@ diff(a, b)                                         // { same, diffs } — two da
 ```
 
 - **The core's Kinds** (`github.com/ruinosus/dna/v1`): `Pack` (`dna-pack.yaml`, a pack's manifest), `Kind` (a Kind
-  declared in DNA: typed fields, references, rules, export; see `define.mjs`) and `Tabela` (typed columns and rows).
+  declared in DNA: typed fields, references, rules, export; see `define.mjs`) and `Table` (typed columns and rows).
 - **Targets**: `registerTarget({ name, extension, serialize(data, { from, version }) })`. The core has `json`; an
   engine's target lives in its own package (Roblox's: `@ruinosus/keepforge-roblox`). Godot and Unreal fit the same.
-- **Neutral types** for what an engine has: `cor vetor2 vetor3 medida medida2 faixa retangulo pose opcao corNomeada
-  gradiente curva`, written `{"$cor": [r, g, b]}`; a target translates them.
+- **Neutral types** for what an engine has: `color vector2 vector3 measure measure2 range rect pose option namedColor
+  gradient curve`, written `{"$color": [r, g, b]}`; a target translates them.
 - `register(kind, { apiVersion, schema, rules?, refs?, ids?, packRules?, key?, paths?, draw?, mermaid?, present?,
-  export?, exportAll? })` adds a Kind; `use(pack)` adds a pack's Kinds.
+  export?, exportAll? })` adds a Kind; `use(pack)` adds a pack's Kinds (and its old names' migration).
+- **`migrate(text)`** → `{ text, changed }`: a file written with DNA's names before 2.13.0 (Portuguese: `Tabela`,
+  `campos`, `$cor`…, and a pack's) rewritten in English, comments and layout kept; idempotent. The checker refuses an old
+  name and says `run dna migrate-names`.
 - `css` is the drawings' style, for a page made outside a browser. **`play.html`**: paste and see, offline.
 
 Built by `npm run assets -w dev/dna-notation/tools` (and by `prepack`).

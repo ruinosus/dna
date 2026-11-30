@@ -1,19 +1,21 @@
-// @ruinosus/keepforge-kinds — the game factory's Kinds for DNA (github.com/ruinosus/keepforge/v1): Mesa (the minutes
-// of a roundtable between AIs), Fluxo (the phases of a player's move) and Quest (steps, requirements, reward).
+// @ruinosus/keepforge-kinds — the game factory's Kinds for DNA (github.com/ruinosus/keepforge/v1): Roundtable (the
+// minutes of a roundtable between AIs), Flow (the phases of a player's move) and Quest (steps, requirements, reward).
 // A pack lives outside DNA's core: its schemas are data, its drawings are its own. Use it with @ruinosus/dna-render:
 //   import { use } from '@ruinosus/dna-render'; import keepforge from '@ruinosus/keepforge-kinds'; use(keepforge)
-// 0.2.0: Pesca (a game's fishing), Album (its sticker album) and Gdd (its design document), from Mar Sem Fim's data.
+// Also Fishing (a game's fishing), Album (its sticker album), Gdd (its design document), Game and Mechanic (the
+// inventory). 0.7.0: every name in English; dna migrate-names rewrites the old ones.
 import Album from './album.mjs'
 import Gdd from './gdd.mjs'
-import Pesca from './pesca.mjs'
-import Inventario from './inventario.mjs'
+import Fishing, { migrate as migrateFishing, SHAPE_WAS } from './fishing.mjs'
+import Inventory, { KIND_WAS, migrate as migrateInventory } from './inventory.mjs'
+import { migrate as migrateAlbum } from './album.mjs'
 
 const ID = { type: 'string', pattern: '^[a-z0-9-]+$' }
 const str = { type: 'string', minLength: 1 }
 const list = (items, more) => ({ type: 'array', items, ...more })
 const obj = (required, properties) => ({ type: 'object', additionalProperties: false, required, properties })
 
-const Mesa = {
+const Roundtable = {
   schema: obj(['title', 'date', 'decision', 'members', 'recommendation', 'positions'], {
     title: { ...str, description: 'a name, not a sentence' },
     date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
@@ -29,7 +31,7 @@ const Mesa = {
   }),
 }
 
-const Fluxo = {
+const Flow = {
   schema: obj(['title', 'start', 'phases'], {
     title: str,
     start: { ...str, description: 'the id of the first phase' },
@@ -37,7 +39,7 @@ const Fluxo = {
       id: ID,
       secs: { description: 'seconds: a number (0.8) or a range as text ("3-9")', oneOf: [{ type: 'number', exclusiveMinimum: 0 }, { type: 'string', pattern: '^\\d+(\\.\\d+)?-\\d+(\\.\\d+)?$' }] },
       input: { type: 'string' },
-      camera: obj(['shot', 'fov'], { shot: { type: 'string', enum: ['ombro', 'aberto', 'close', 'primeira-pessoa'] }, fov: { type: 'integer', minimum: 30, maximum: 120 } }),
+      camera: obj(['shot', 'fov'], { shot: { type: 'string', enum: ['over-shoulder', 'wide', 'close', 'first-person'] }, fov: { type: 'integer', minimum: 30, maximum: 120 } }),
       next: list(ID),
       end: { type: 'boolean' },
     }), { minItems: 2 }),
@@ -101,7 +103,8 @@ const Fluxo = {
   },
 }
 
-const GOAL = { ir: '🧭', falar: '💬', pescar: '🎣', coletar: '🧺', entregar: '🤝', reparar: '🔧', derrotar: '⚔️', minerar: '⛏️', fisgar: '🪝', terminar: '🏁' }
+const GOAL_WAS = { ir: 'go', falar: 'talk', pescar: 'fish', coletar: 'collect', entregar: 'deliver', reparar: 'repair', derrotar: 'defeat', minerar: 'mine', fisgar: 'hook', terminar: 'finish' }
+const GOAL = { go: '🧭', talk: '💬', fish: '🎣', collect: '🧺', deliver: '🤝', repair: '🔧', defeat: '⚔️', mine: '⛏️', hook: '🪝', finish: '🏁' }
 const EVENT = { type: 'string', pattern: '^[A-Z][A-Za-z]+$', description: 'the game event that counts (FishCaught, NodeDepleted…)' }
 const Quest = {
   schema: obj(['title', 'steps', 'reward'], {
@@ -117,7 +120,7 @@ const Quest = {
   // in a pack: the quests it requires are there; what it asks to fish is a fish of the pack's Pesca (when it has one)
   refs: (s) => [
     ...(s.requires || []).map((id, i) => ({ path: ['spec', 'requires', i], kind: 'Quest', id })),
-    ...s.steps.flatMap((st, i) => (st.goal === 'pescar' ? [{ path: ['spec', 'steps', i, 'target'], kind: 'Pesca', collection: 'fish', id: st.target, soft: true }] : [])),
+    ...s.steps.flatMap((st, i) => (st.goal === 'fish' ? [{ path: ['spec', 'steps', i, 'target'], kind: 'Fishing', collection: 'fish', id: st.target, soft: true }] : [])),
   ],
   rules: (s) => (s.steps || []).flatMap((st, i) => (st.filter && !st.event ? [{ path: ['spec', 'steps', i, 'filter'], msg: 'a filter keeps some of an event: it needs the step\'s `event`' }] : [])),
   // the game's row (Mar Sem Fim's Config/Quests): one event counted `goal` times; a quest of several steps keeps them
@@ -154,4 +157,18 @@ const Quest = {
   },
 }
 
-export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Mesa, Fluxo, Quest, Pesca, Album, Gdd, ...Inventario } }
+export default { apiVersion: 'github.com/ruinosus/keepforge/v1', kinds: { Roundtable, Flow, Quest, Fishing, Album, Gdd, ...Inventory },
+  // the old (Portuguese) names, rewritten by dna migrate-names (2.13.0)
+  renamed: KIND_WAS,
+  migrate: {
+    Fluxo: (doc, h) => h.each(h.at(h.at(doc.contents, 'spec'), 'phases'), (p) => h.mapValue(h.at(h.at(p, 'camera'), 'shot'), { ombro: 'over-shoulder', aberto: 'wide', 'primeira-pessoa': 'first-person' })),
+    Quest: (doc, h) => h.each(h.at(h.at(doc.contents, 'spec'), 'steps'), (st) => h.mapValue(h.at(st, 'goal'), GOAL_WAS)),
+    Pesca: migrateFishing,
+    // a pack's export of a Fishing names its shape: misticos -> mystic-spots
+    Pack: (doc, h) => h.each(h.at(h.at(doc.contents, 'spec'), 'exports'), (x) => { if (/^Fishing\//.test(h.at(x, 'file')?.value ?? '')) h.mapValue(h.at(x, 'shape'), SHAPE_WAS) }),
+    Album: migrateAlbum,
+    // a design document points at the pack's files by Kind: Pesca/x -> Fishing/x
+    Gdd: (doc, h) => h.each(h.at(h.at(doc.contents, 'spec'), 'systems'), (x) => h.each(h.at(x, 'files'), (f) => h.editValue(f, (v) => { const [k, n] = v.split('/'); return KIND_WAS[k] ? `${KIND_WAS[k]}/${n}` : v }))),
+    ...migrateInventory,
+  },
+}

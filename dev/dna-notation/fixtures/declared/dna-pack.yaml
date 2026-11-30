@@ -1,0 +1,11 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Pack
+metadata:
+  name: example
+spec:
+  title: An example with declared Kinds and a Table
+  uses: [github.com/example/shop/v1, github.com/ruinosus/dna/v1]
+  exports:
+    - {file: Item/items, to: items.json, target: json}
+    - {file: Recipe/recipes, to: recipes.json, target: json}
+    - {file: Table/chest, to: chest.json, target: json}

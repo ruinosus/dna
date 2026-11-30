@@ -1,0 +1,5 @@
+[
+  { "id": "notebook", "price": 12.5, "stock": 40, "tags": ["stationery"] },
+  { "id": "pen", "price": 3, "stock": 200 },
+  { "id": "backpack", "price": 89.9, "stock": 7, "tags": ["school", "travel"] }
+]

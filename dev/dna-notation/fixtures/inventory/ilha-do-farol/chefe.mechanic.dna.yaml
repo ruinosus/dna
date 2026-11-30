@@ -1,0 +1,17 @@
+# Made up: constants in the server's code, outside the data — to move to data first.
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mechanic
+metadata:
+  name: chefe
+spec:
+  title: O chefe do farol
+  game: ilha-do-farol
+  area: combat
+  summary: Vida, dano e fases do chefe, escritos no código do servidor.
+  where: [src/Config/Missoes.luau]
+  hardcoded: true
+  status: proposed
+  kind: Criatura
+  proposed: true
+  coverage: none
+  gaps: [mover as constantes para dado]

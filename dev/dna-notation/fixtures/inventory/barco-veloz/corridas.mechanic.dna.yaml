@@ -1,0 +1,14 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mechanic
+metadata:
+  name: corridas
+spec:
+  title: Corridas entre boias
+  game: barco-veloz
+  area: progression
+  summary: As fases de uma corrida, do apito à chegada.
+  where: [src/data/corridas.json]
+  entries: 5
+  kind: Flow
+  coverage: partial
+  gaps: [o tempo de uma fase que muda com o vento]

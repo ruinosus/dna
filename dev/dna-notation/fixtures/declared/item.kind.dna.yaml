@@ -1,0 +1,22 @@
+# A team declares a Kind of its own: no change to DNA. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: item
+spec:
+  title: The catalog's items
+  name: Item
+  owner: github.com/example/shop/v1
+  fields:
+    items:
+      type: list
+      required: true
+      key: id
+      of:
+        type: object
+        fields:
+          id: id*
+          price: {type: integer, min: 0, required: true}
+          rarity: enum common|rare|legendary*
+          stack: integer
+  export: {root: items}

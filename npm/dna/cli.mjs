@@ -22,6 +22,8 @@ if (skill === 'find' && args.length) [skill, args] = ['dna-notation', [...args.s
 else if (skill === 'matrix') [skill, args] = ['dna-notation', [...args, '--matrix']]
 // any JSON into DNA (the Kind it declares and its data), with the round trip: dna import <data.json…>
 else if (skill === 'import') [skill, args] = ['dna-notation', [...args, '--import']]
+// DNA's names before 2.13.0 (Portuguese) rewritten in English, in place: dna migrate-names <folder | file…>
+else if (skill === 'migrate-names') [skill, args] = ['dna-notation', [...args, '--migrate']]
 const build = join(dirname(fileURLToPath(import.meta.url)), 'skills', skill ?? '', 'scripts/build.mjs')
 if (!SKILLS[skill] || !existsSync(build)) {
   if (skill) console.error(`dna: no skill named «${skill}».`)
@@ -30,6 +32,7 @@ if (!SKILLS[skill] || !existsSync(build)) {
   console.error(`\n  ${'find'.padEnd(19)} (moved to npx @ruinosus/keepforge-dna, here until 3.0.0) the games' mechanics: dna find <what> <folder…>`)
   console.error(`  ${'matrix'.padEnd(19)} (moved to npx @ruinosus/keepforge-dna, here until 3.0.0) the games' coverage: dna matrix <folder…>`)
   console.error(`  ${'import'.padEnd(19)} any JSON into DNA, then back, compared: dna import <file.json…> [--out <dir>] [--api <owner>]`)
+  console.error(`  ${'migrate-names'.padEnd(19)} the names DNA had before 2.13.0 rewritten in English, in place: dna migrate-names <folder>`)
   process.exit(1)
 }
 const r = spawnSync(process.execPath, [build, ...args], { stdio: 'inherit' })

@@ -9,7 +9,7 @@ spec:
   pillars: [Pescar é o coração, Nada de sorte paga, O folclore do mar]
   loop: [lançar, esperar, fisgar, puxar, revelar, colar no álbum]
   systems:
-    - {id: pesca, name: Pesca, status: done, files: [Pesca/pesca]}
+    - {id: pesca, name: Pesca, status: done, files: [Fishing/pesca]}
     - {id: album, name: Álbum por região, status: done, files: [Album/album]}
     - {id: quests, name: Quests dos moradores, status: planned, files: [Quest/quests]}
   open:

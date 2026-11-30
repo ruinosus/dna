@@ -1,0 +1,11 @@
+apiVersion: github.com/example/shop/v1
+kind: Item
+metadata:
+  name: items
+spec:
+  title: Items
+  items:
+    - {id: wood, price: 2, rarity: common, stack: 50}
+    - {id: stone, price: 3, rarity: common, stack: 50}
+    - {id: pearl, price: 120, rarity: rare, stack: 5}
+    - {id: rod, price: 40, rarity: rare}

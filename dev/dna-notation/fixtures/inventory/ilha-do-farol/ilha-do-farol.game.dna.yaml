@@ -1,13 +1,13 @@
 # A made-up game, for the inventory checks.
 apiVersion: github.com/ruinosus/keepforge/v1
-kind: Jogo
+kind: Game
 metadata:
   name: ilha-do-farol
 spec:
   title: Ilha do Farol
   repo: exemplo/ilha-do-farol
   private: true
-  state: ativo
+  state: active
   squad: squad-farol
   base: kit-de-sobrevivencia
   data: [src/Config]

@@ -10,9 +10,10 @@
 //   register(kind, { apiVersion, schema, rules?, draw?, mermaid? })
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
-import { defineKind, KindKind, Tabela } from './define.mjs'
+import { defineKind, KindKind, Table } from './define.mjs'
+import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.5.0'
+export const version = '0.6.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -24,29 +25,33 @@ export function register(kind, def) {
   kinds[kind] = def
 }
 
-/** A pack: { apiVersion, kinds: { Kind: { schema, rules?, draw?, mermaid? } } }. */
+/** A pack: { apiVersion, kinds: { Kind: { schema, rules?, draw?, mermaid? } }, migrate?, renamed? } — migrate and
+ * renamed rewrite its files' old names (dna migrate-names). */
 export function use(pack) {
   for (const [kind, def] of Object.entries(pack.kinds)) register(kind, { apiVersion: pack.apiVersion, ...def })
+  if (pack.migrate || pack.renamed) addMigrations(pack.migrate, pack.renamed)
 }
+export { migrate }
+const OLD = 'this file uses DNA\'s old names (before 2.13.0): run dna migrate-names <its folder>'
 
 export const known = () => Object.keys(kinds)
 
 // The core's one Kind: a pack's manifest, dna-pack.yaml in the pack's folder — its name, the Kinds' owners it uses
 // (apiVersion), and the files it exports, each as <Kind>/<metadata.name> to a path, for a target (json, or an engine's).
 export const PACK_FILE = 'dna-pack.yaml'
-// a Kind declared in DNA (kind: Kind) and the generic Tabela: ./define.mjs
+// a Kind declared in DNA (kind: Kind) and the generic Table: ./define.mjs
 register('Kind', KindKind)
-register('Tabela', Tabela)
-const builtIn = new Set(['Pack', 'Kind', 'Tabela'])
+register('Table', Table)
+const builtIn = new Set(['Pack', 'Kind', 'Table'])
 
-/** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Pesca…) or a core one is not redeclared. */
+/** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Fishing…) or a core one is not redeclared. */
 export function declare(text, { file } = {}) {
   const r = check(text, file ? { file } : {})
   if (r.errors.length || r.kind !== 'Kind') return { errors: r.errors.length ? r.errors : [{ line: 1, msg: 'not a Kind declaration (kind: Kind)' }] }
   const s = r.doc.spec
-  if (builtIn.has(s.nome) || (kinds[s.nome] && !kinds[s.nome].declared)) return { errors: [{ line: r.at(['spec', 'nome']), msg: `${s.nome} is a Kind DNA has already: declare another name` }] }
-  register(s.nome, defineKind(s))
-  return { kind: s.nome, errors: [] }
+  if (builtIn.has(s.name) || (kinds[s.name] && !kinds[s.name].declared)) return { errors: [{ line: r.at(['spec', 'name']), msg: `${s.name} is a Kind DNA has already: declare another name` }] }
+  register(s.name, defineKind(s))
+  return { kind: s.name, errors: [] }
 }
 register('Pack', {
   apiVersion: 'github.com/ruinosus/dna/v1',
@@ -64,7 +69,7 @@ register('Pack', {
             to: { type: 'string', minLength: 1 },
             target: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'the engine\'s target: json, or one a package registers' },
             format: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'the older name of target' },
-            shape: { type: 'string', minLength: 1, description: "the Kind's export shape (Pesca: misticos, nivel…)" },
+            shape: { type: 'string', minLength: 1, description: "the Kind's export shape (Fishing: mystic-spots, level…)" },
           },
         },
       },
@@ -152,7 +157,7 @@ export function check(text, { file } = {}) {
     errors.push({ line: extra.length ? at([extra[0]]) : 1, msg: `the top keys are ${HEADER.join(', ')}, in this order, and nothing else${missing.length ? ` — missing: ${missing.join(', ')}` : ''}${extra.length ? ` — not one: ${extra.join(', ')}` : ''}${!missing.length && !extra.length ? ` — the order here: ${keys.join(', ')}` : ''}` })
   }
   const def = kinds[doc.kind]
-  if (!def) errors.push({ line: at(['kind']), msg: `kind ${show(doc.kind)}: unknown (the Kinds: ${known().join(', ') || 'none — no pack in use'})` })
+  if (!def) errors.push({ line: at(['kind']), msg: renamedKind(doc.kind) ? `kind ${show(doc.kind)} is now ${renamedKind(doc.kind)}: run dna migrate-names <its folder>` : `kind ${show(doc.kind)}: unknown (the Kinds: ${known().join(', ') || 'none — no pack in use'})` })
   else if (doc.apiVersion !== def.apiVersion) errors.push({ line: at(['apiVersion']), msg: `apiVersion ${show(doc.apiVersion)}: ${doc.kind} is ${def.apiVersion}` })
   const name = doc.metadata?.name
   if (typeof name !== 'string' || !NAME.test(name)) errors.push({ line: at(['metadata', 'name']), msg: 'metadata.name: lowercase letters, digits and hyphens' })
@@ -176,6 +181,8 @@ export function check(text, { file } = {}) {
       errors.push({ line, msg: cut ? `${e.msg}${QUOTE}` : e.msg })
     }
   }
+  // a file refused for its old names is told so, once, on top
+  if (errors.length && !renamedKind(doc.kind) && migrate(text).changed) errors.push({ line: 1, msg: OLD })
   errors.sort((a, b) => a.line - b.line)
   return { doc, kind: doc.kind, errors, at }
 }
@@ -188,7 +195,7 @@ export function check(text, { file } = {}) {
 
 /** Checks every file and what each says of the others: [{ file, text }] (dna-pack.yaml among them, when the pack has
  * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }.
- * `exists(root, file)` checks the files a Kind points at outside the pack (a Mecanica's `onde`, from its game's root):
+ * `exists(root, file)` checks the files a Kind points at outside the pack (a Mechanic's `where`, from its game's root):
  * true, false, or undefined when that root was not given (then it is not checked). */
 export function checkPack(sources, { exists } = {}) {
   const errors = [], files = []
@@ -212,7 +219,7 @@ export function checkPack(sources, { exists } = {}) {
   }
   const byKind = {}
   for (const f of files) {
-    // a name is the file's id among its Kind; a Kind may make it unique inside something else (a Mecanica inside its game)
+    // a name is the file's id among its Kind; a Kind may make it unique inside something else (a Mechanic inside its game)
     const k = (byKind[f.kind] ||= {}), id = kinds[f.kind].key?.(f.doc.spec, f.doc.metadata.name) ?? f.doc.metadata.name
     if (k[id]) errors.push({ file: f.file, line: f.at(['metadata', 'name']), msg: `metadata.name ${f.doc.metadata.name}: another ${f.kind} has it (${k[id].file})` })
     else k[id] = f
@@ -328,7 +335,7 @@ export const css = `.dna-block,.dna-out{--dna-line:color-mix(in srgb,currentColo
 .dna-err{border-left:3px solid var(--dna-bad);padding:8px 12px;background:color-mix(in srgb,var(--dna-bad) 8%,transparent);border-radius:0 8px 8px 0}.dna-err ul{margin:6px 0 0;padding-left:18px}.dna-err code{color:var(--dna-bad);font-weight:700}`
 
 // ---- present: a block as slides --------------------------------------------------------------------------------
-// The whole drawing first, then one slide per item a Kind tells (`present: { items, selector, say }`: a Fluxo's phases,
+// The whole drawing first, then one slide per item a Kind tells (`present: { items, selector, say }`: a Flow's phases,
 // a Quest's steps…), the same drawing with that item lit and told below. A text the checker refuses is one slide with
 // its lines to fix. Pure: the VS Code extension and a page build the same slides.
 

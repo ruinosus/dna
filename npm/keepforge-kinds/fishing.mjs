@@ -1,4 +1,4 @@
-// Pesca — a game's fishing as data: the rarities and their chances, the fish (where, when, how rare), the rods, the
+// Fishing — a game's fishing as data: the rarities and their chances, the fish (where, when, how rare), the rods, the
 // baits and their recipes, the special areas (a mystical spot, a reef) with the rule that opens each, and the fishing
 // level. Shaped after Mar Sem Fim's Config (Pesca3Tempos, PescaVaras, PescaIsca, PescaMisticos, PescaRecife,
 // PescaNivel); `export` gives that shape back.
@@ -10,12 +10,12 @@ const WEATHER = { type: 'string', enum: ['clear', 'fog', 'storm', 'warning'] }
 
 // what only the engine reads (a localization key, a glow, a marker's sizes): carried as it is to the export, never checked
 const GAME = { type: 'object', description: 'fields only the game reads, exported as they are' }
-const SHAPES = ['all', 'pesca3tempos', 'varas', 'isca', 'misticos', 'nivel']
+const SHAPES = ['all', 'fish-table', 'rods', 'baits', 'mystic-spots', 'level']
 
 // every part is optional but the title: a file may hold only the mystical spots, whose fish are in another Pesca
 const schema = obj(['title'], {
   title: str,
-  game: { type: 'object', additionalProperties: GAME, description: 'per export shape (misticos, nivel…), the fields only the game reads' },
+  game: { type: 'object', additionalProperties: GAME, description: 'per export shape (mystic-spots, level…), the fields only the game reads' },
   rarities: list(obj(['id', 'chance'], { id: ID, chance: num({ exclusiveMinimum: 0, maximum: 100 }), resistance: num({ minimum: 0, maximum: 1 }), color: list(int(0, { maximum: 255 }), { minItems: 3 }) }), { minItems: 1 }),
   fish: list(obj(['id', 'rarity', 'weight', 'price'], {
     id: ID,
@@ -25,7 +25,7 @@ const schema = obj(['title'], {
     item: { ...ID, description: 'the item of the pack it becomes (sardine, mackerel, tuna…)' },
     zones: list(str, { minItems: 1 }),
     hour: HOUR,
-    kind: { type: 'string', enum: ['normal', 'fantastic', 'extra', 'encantado'] },
+    kind: { type: 'string', enum: ['normal', 'fantastic', 'extra', 'enchanted'] },
     only: { ...ID, description: 'the id of the one area where it bites' },
   }), { minItems: 1 }),
   rods: list(obj(['id', 'reach', 'zone', 'luck'], { id: ID, reach: num({ exclusiveMinimum: 0 }), zone: num({ minimum: 0 }), luck: num({ minimum: 0 }), level: int(1), recipe })),
@@ -33,7 +33,7 @@ const schema = obj(['title'], {
   baits: list(obj(['id', 'boosts'], { id: ID, boosts: map(num({ exclusiveMinimum: 0 })), storm: map(num({ exclusiveMinimum: 0 })), level: int(1), recipe })),
   areas: list(obj(['id', 'center', 'radius'], {
     id: ID,
-    type: { type: 'string', enum: ['mistico', 'recife', 'zona'], description: 'a mystical spot, a reef that opens later, or a plain zone' },
+    type: { type: 'string', enum: ['mystic', 'reef', 'zone'], description: 'a mystical spot, a reef that opens later, or a plain zone' },
     name: str,
     game: GAME,
     center: obj(['x', 'z'], { x: num(), z: num() }),
@@ -99,12 +99,12 @@ const night = (h) => (h === 'night' ? true : h === 'day' ? false : undefined)
 const same = (xs) => (xs.length && xs.every((x) => x === xs[0]) ? xs[0] : undefined)
 
 // Config/PescaMisticos: the mystical spots, their shared numbers on top (radius, level, boost, pity), each spot's rule
-function misticos(s) {
-  const spots = (s.areas || []).filter((a) => a.type === 'mistico')
+function mysticSpots(s) {
+  const spots = (s.areas || []).filter((a) => a.type === 'mystic')
   const top = { radius: same(spots.map((a) => a.radius)), nivelMin: same(spots.map((a) => a.level)), boost: same(spots.map((a) => a.boost)), guarantee: same(spots.map((a) => a.pity)) }
   return {
     ...top,
-    ...s.game?.misticos,
+    ...s.game?.['mystic-spots'],
     spots: spots.map((a) => ({
       id: a.id,
       center: a.center,
@@ -121,13 +121,13 @@ function misticos(s) {
 
 // the game's own shape (Mar Sem Fim's Config): a rarity is a tier number, a fish row says baseWeight, basePrice, packSpecies…
 function exportPesca(s, doc, { shape = 'all' } = {}) {
-  if (!SHAPES.includes(shape)) throw new Error(`Pesca exports as ${SHAPES.join(', ')}, not ${shape}`)
-  if (shape === 'misticos') return misticos(s)
+  if (!SHAPES.includes(shape)) throw new Error(`Fishing exports as ${SHAPES.join(', ')}, not ${shape}`)
+  if (shape === 'mystic-spots') return mysticSpots(s)
   const all = exportAll(s)
-  if (shape === 'pesca3tempos') return { rarities: all.rarities, fish: all.fish, ...s.game?.pesca3tempos }
-  if (shape === 'varas') return { rods: all.rods, caps: all.caps, ...s.game?.varas }
-  if (shape === 'isca') return { baits: all.baits.filter((b) => !b.crafted).map(({ crafted, ...b }) => b), crafted: all.baits.filter((b) => b.crafted).map(({ crafted, ...b }) => b), ...s.game?.isca }
-  if (shape === 'nivel') return { ...all.level, ...s.game?.nivel }
+  if (shape === 'fish-table') return { rarities: all.rarities, fish: all.fish, ...s.game?.['fish-table'] }
+  if (shape === 'rods') return { rods: all.rods, caps: all.caps, ...s.game?.rods }
+  if (shape === 'baits') return { baits: all.baits.filter((b) => !b.crafted).map(({ crafted, ...b }) => b), crafted: all.baits.filter((b) => b.crafted).map(({ crafted, ...b }) => b), ...s.game?.baits }
+  if (shape === 'level') return { ...all.level, ...s.game?.level }
   return all
 }
 
@@ -138,7 +138,7 @@ function exportAll(s) {
     fish: s.fish?.map((f) => ({
       id: f.id, tier: tier[f.rarity], baseWeight: f.weight, basePrice: f.price, packSpecies: f.item, zones: f.zones,
       night: night(f.hour),
-      fantastic: f.kind === 'fantastic' || undefined, extra: f.kind === 'extra' || undefined, encantado: f.kind === 'encantado' || undefined,
+      fantastic: f.kind === 'fantastic' || undefined, extra: f.kind === 'extra' || undefined, encantado: f.kind === 'enchanted' || undefined,
       recifeOnly: f.only ? true : undefined,
     })),
     rods: s.rods?.map((r) => ({ id: r.id, reach: r.reach, zone: r.zone, luck: r.luck, minLevel: r.level, recipe: r.recipe && { cost: r.recipe.cost, station: r.recipe.station, level: r.recipe.level } })),
@@ -154,7 +154,7 @@ function exportAll(s) {
 
 const COLOR = (r) => (r?.color ? `rgb(${r.color.join(',')})` : 'var(--dna-acc)')
 const HOUR_MARK = { night: '🌙', day: '☀️' }
-const KIND_MARK = { fantastic: '✨', extra: '🌊', encantado: '🧜' }
+const KIND_MARK = { fantastic: '✨', extra: '🌊', enchanted: '🧜' }
 function draw(s, doc, esc) {
   const byRarity = (s.rarities || []).map((r) => [r, (s.fish || []).filter((f) => f.rarity === r.id)])
   const fishChip = (f) => `<span class="dna-chip" title="${esc(`${f.weight} kg · ${f.price}${f.zones ? ` · ${f.zones.join(', ')}` : ''}`)}">${esc(f.id.replace(/_/g, ' '))}${f.hour && HOUR_MARK[f.hour] ? ` ${HOUR_MARK[f.hour]}` : ''}${KIND_MARK[f.kind] ? ` ${KIND_MARK[f.kind]}` : ''}</span>`
@@ -168,8 +168,8 @@ function draw(s, doc, esc) {
 }
 
 const refs = (s) => (s.areas || []).flatMap((a, i) => [
-  ...(s.fish ? [] : (a.pool || []).map((id, j) => ({ path: ['spec', 'areas', i, 'pool', j], kind: 'Pesca', collection: 'fish', id }))),
-  ...(s.baits ? [] : (a.when?.baits || []).map((id, j) => ({ path: ['spec', 'areas', i, 'when', 'baits', j], kind: 'Pesca', collection: 'baits', id }))),
+  ...(s.fish ? [] : (a.pool || []).map((id, j) => ({ path: ['spec', 'areas', i, 'pool', j], kind: 'Fishing', collection: 'fish', id }))),
+  ...(s.baits ? [] : (a.when?.baits || []).map((id, j) => ({ path: ['spec', 'areas', i, 'when', 'baits', j], kind: 'Fishing', collection: 'baits', id }))),
 ])
 
 // presented one rarity at a time: its row lit, its chance and its fish told
@@ -182,3 +182,13 @@ export default {
   schema, rules, refs, draw, present, export: exportPesca,
   ids: (s) => ({ fish: ids(s.fish), rarities: ids(s.rarities), rods: ids(s.rods), baits: ids(s.baits), areas: ids(s.areas), items: [...new Set((s.fish || []).map((f) => f.item).filter(Boolean))] }),
 }
+
+// ---- the old (Portuguese) names, rewritten by dna migrate-names ----------------------------------------------------
+const SHAPE_WAS = { pesca3tempos: 'fish-table', varas: 'rods', isca: 'baits', misticos: 'mystic-spots', nivel: 'level' }
+export function migrate(doc, h) {
+  const spec = h.at(doc.contents, 'spec')
+  h.each(h.at(spec, 'fish'), (f) => h.mapValue(h.at(f, 'kind'), { encantado: 'enchanted' }))
+  h.each(h.at(spec, 'areas'), (a) => h.mapValue(h.at(a, 'type'), { mistico: 'mystic', recife: 'reef', zona: 'zone' }))
+  h.renameKeys(h.at(spec, 'game'), SHAPE_WAS)
+}
+export { SHAPE_WAS }

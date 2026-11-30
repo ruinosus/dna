@@ -1,13 +1,13 @@
 # Made up: personal data never goes to DNA — it is listed so nobody covers it by mistake.
 apiVersion: github.com/ruinosus/keepforge/v1
-kind: Mecanica
+kind: Mechanic
 metadata:
   name: testadores
 spec:
   title: Lista de testadores
-  jogo: ilha-do-farol
+  game: ilha-do-farol
   area: flags
-  resumo: Quem entra no teste fechado.
-  onde: [src/Config/Album.luau]
-  cobertura: nenhuma
-  naoCobrir: {motivo: dado pessoal (ids de jogadores)}
+  summary: Quem entra no teste fechado.
+  where: [src/Config/Album.luau]
+  coverage: none
+  doNotCover: {reason: dado pessoal (ids de jogadores)}

@@ -1,0 +1,15 @@
+apiVersion: github.com/example/team/v1
+kind: Decision
+metadata:
+  name: decisions
+spec:
+  title: The team's decisions
+  decisions:
+    - {id: d1, title: One repository per product, date: "2026-11-02", status: superseded, choice: Each product in its own repository}
+    - id: d2
+      title: One monorepo for the services
+      date: "2026-11-20"
+      status: accepted
+      choice: The services in one repository, with a pipeline per service
+      why: "Changes across repositories were half of the pull requests"
+      supersedes: d1

@@ -1,0 +1,18 @@
+# A table that needs no Kind of its own: the project's risks.
+apiVersion: github.com/ruinosus/dna/v1
+kind: Table
+metadata:
+  name: risks
+spec:
+  title: Project risks
+  of: Risk
+  columns:
+    id: id*
+    risk: text*
+    likelihood: enum low|medium|high*
+    impact: {type: integer, min: 1, max: 5, required: true}
+    owner: text
+  rows:
+    - {id: r1, risk: The vendor delays the API, likelihood: medium, impact: 4, owner: Ana}
+    - {id: r2, risk: The migration loses data, likelihood: low, impact: 5, owner: Bruno}
+    - {id: r3, risk: The team has no QA in December, likelihood: high, impact: 3}

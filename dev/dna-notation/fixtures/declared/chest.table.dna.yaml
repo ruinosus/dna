@@ -1,0 +1,19 @@
+# A table that needs no Kind of its own: a chest's draw, with its guarantee. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Table
+metadata:
+  name: chest
+spec:
+  title: The chest's draw
+  of: Draw
+  columns:
+    id: id*
+    item: ref Item.items*
+    weight: {type: number, min: 0, required: true}
+  rows:
+    - {id: common, item: wood, weight: 70}
+    - {id: good, item: stone, weight: 25}
+    - {id: rare, item: pearl, weight: 5}
+  constants: {guarantee: 8}
+  rules:
+    - {sum: rows.weight, equals: 100}
