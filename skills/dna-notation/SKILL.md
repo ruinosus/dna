@@ -1,10 +1,10 @@
 ---
 name: dna-notation
-description: Write short, checkable files in DNA, a typed notation where every file says who owns its format, what Kind it is and its name, so a checker can accept or refuse it and a script turns it into a page, a diagram or data. A team declares its own Kinds in a few lines (or uses a Tabela), packs its files so they are checked against each other, imports any JSON into DNA and exports it back. Use when asked to write something "in DNA", to declare a Kind for a team's records (decisions, risks, a catalog), to turn a JSON into checkable DNA, or to fix a DNA file the checker refused.
+description: Write short, checkable files in DNA, a typed notation where every file says who owns its format, what Kind it is and its name, so a checker can accept or refuse it and a script turns it into a page, a diagram or data. A team declares its own Kinds in a few lines (or uses a Table), packs its files so they are checked against each other, imports any JSON into DNA and exports it back. Use when asked to write something "in DNA", to declare a Kind for a team's records (decisions, risks, a catalog), to turn a JSON into checkable DNA, or to fix a DNA file the checker refused.
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.12.0"
+  version: "2.13.0"
 ---
 
 # DNA
@@ -12,23 +12,25 @@ metadata:
 DNA files are YAML. Every file has the same four top-level keys, in this order, and nothing else:
 
 ```yaml
-apiVersion: github.com/exemplo/equipe/v1   # who owns the Kind
-kind: Decisao                              # the Kind, exactly as it was declared
+apiVersion: github.com/example/team/v1     # who owns the Kind
+kind: Decision                             # the Kind, exactly as it was declared
 metadata:
-  name: decisoes                           # lowercase, digits and hyphens; also the file name
+  name: decisions                          # lowercase, digits and hyphens; also the file name
 spec:                                      # the Kind's fields, and only those
   ...
 ```
 
-**File name:** `<metadata.name>.<kind in lowercase>.dna.yaml` — for example `decisoes.decisao.dna.yaml`.
+**File name:** `<metadata.name>.<kind in lowercase>.dna.yaml` — for example `decisions.decision.dna.yaml`.
 
 **How to answer:** first line the file name, then the whole file in one ```yaml block.
 
 The checker refuses: a missing or wrong header key, an unknown field (typos count), a missing required field, a
 value outside its list or range, a reference to something that is not there. It says the line to fix; fix only that.
 
-**Quote a sentence** that has `: ` or `, ` in it (`porque: "As mudanças cruzadas eram metade dos PRs"`): left bare,
-YAML reads the rest as more keys.
+**Quote a sentence** that has `: ` or `, ` in it (`why: "Changes across repositories were half of the pull requests"`):
+left bare, YAML reads the rest as more keys.
+
+DNA's names are English. The text a file holds (titles, rows, notes) stays in its team's language.
 
 ## Check, then draw
 
@@ -40,7 +42,7 @@ node scripts/build.mjs <file.dna.yaml | folder>… --out <dir>  # checks, then d
 node scripts/build.mjs <file.dna.yaml> --export             # the file as data (JSON), on the screen
 ```
 
-`examples/` is a small pack: a Kind a team declares (`Decisao`), its data, a `Tabela` of risks and the pack's manifest.
+`examples/` is a small pack: a Kind a team declares (`Decision`), its data, a `Table` of risks and the pack's manifest.
 
 ## Declare a Kind — a team's own, with no change to DNA
 
@@ -50,55 +52,55 @@ node scripts/build.mjs <file.dna.yaml> --export             # the file as data (
 apiVersion: github.com/ruinosus/dna/v1
 kind: Kind
 metadata:
-  name: decisao
+  name: decision
 spec:
   title: The team's decision record
-  nome: Decisao                        # files of it say kind: Decisao
-  dono: github.com/exemplo/equipe/v1   # and apiVersion: this
-  campos:
-    decisoes:
-      tipo: lista
-      obrigatorio: true
-      chave: id                        # each row's id; other files point at it: ref Decisao.decisoes
-      de:
-        tipo: objeto
-        campos:
+  name: Decision                       # files of it say kind: Decision
+  owner: github.com/example/team/v1    # and apiVersion: this
+  fields:
+    decisions:
+      type: list
+      required: true
+      key: id                          # each row's id; other files point at it: ref Decision.decisions
+      of:
+        type: object
+        fields:
           id: id*                      # * = required
-          titulo: texto*
-          status: enum proposta|aceita|substituida*
-          substitui: ref Decisao.decisoes
-          impacto: {tipo: inteiro, min: 1, max: 5}
-  regras: [{unico: decisoes.titulo}]   # also {soma: list.field, igual: 100}
-  exporta: {raiz: decisoes}            # what the export gives: this field (else the whole spec but title)
+          title: text*
+          status: enum proposed|accepted|superseded*
+          supersedes: ref Decision.decisions
+          impact: {type: integer, min: 1, max: 5}
+  rules: [{unique: decisions.title}]   # also {sum: list.field, equals: 100}
+  export: {root: decisions}            # what the export gives: this field (else the whole spec but title)
 ```
 
-Types: `texto inteiro numero booleano id livre`, `enum a|b`, `ref Kind` · `ref Kind.list` · `ref Tabela/name`,
-`lista` (`de`, `chave`, `min`), `objeto` (`campos`), `mapa` (`de`, `chave`), and the values an engine has, under
-neutral names: `cor` `vetor2` `vetor3` `medida` `medida2` `faixa` `retangulo` `pose` `opcao` `corNomeada` `gradiente`
-`curva` (written `{"$cor": [r, g, b]}`; an engine's target translates them). Long form: `{tipo, obrigatorio, min, max,
-descricao}`.
+Types: `text integer number boolean id any`, `enum a|b`, `ref Kind` · `ref Kind.list` · `ref Table/name`,
+`list` (`of`, `key`, `min`), `object` (`fields`), `map` (`of`, `key`), and the values an engine has, under neutral
+names: `color` `vector2` `vector3` `measure` `measure2` `range` `rect` `pose` `option` `namedColor` `gradient` `curve`
+(written `{"$color": [r, g, b]}`; an engine's target translates them). Long form: `{type, required, min, max,
+description}`.
 
-## A Tabela — rows that need no Kind of their own
+## A Table — rows that need no Kind of their own
 
 ```yaml
 apiVersion: github.com/ruinosus/dna/v1
-kind: Tabela
+kind: Table
 metadata:
-  name: riscos
+  name: risks
 spec:
-  title: Riscos do projeto
-  de: Risco                            # what a row is
-  colunas:
+  title: Project risks
+  of: Risk                             # what a row is
+  columns:
     id: id*
-    risco: texto*
-    probabilidade: enum baixa|media|alta*
-    impacto: {tipo: inteiro, min: 1, max: 5, obrigatorio: true}
-  linhas:
-    - {id: r1, risco: O fornecedor atrasa a API, probabilidade: media, impacto: 4}
+    risk: text*
+    likelihood: enum low|medium|high*
+    impact: {type: integer, min: 1, max: 5, required: true}
+  rows:
+    - {id: r1, risk: The vendor delays the API, likelihood: medium, impact: 4}
 ```
 
-Also `chave` (the column that is a row's id, `id` when there is one), `constantes` (single values exported on top),
-`regras` (on `linhas.<column>`), `exporta: {forma: lista | mapa}`.
+Also `key` (the column that is a row's id, `id` when there is one), `constants` (single values exported on top),
+`rules` (on `rows.<column>`), `export: {as: list | map}`.
 
 ## A pack: many files that point at each other
 
@@ -110,13 +112,13 @@ names the pack, the Kinds' owners it uses and what it exports:
 apiVersion: github.com/ruinosus/dna/v1
 kind: Pack
 metadata:
-  name: equipe
+  name: team
 spec:
-  title: A equipe
-  uses: [github.com/exemplo/equipe/v1, github.com/ruinosus/dna/v1]
+  title: The team
+  uses: [github.com/example/team/v1, github.com/ruinosus/dna/v1]
   exports:
-    - {file: Decisao/decisoes, to: decisoes.json, target: json}
-    - {file: Tabela/*, to: tabelas.json, target: json}
+    - {file: Decision/decisions, to: decisions.json, target: json}
+    - {file: Table/*, to: tables.json, target: json}
 ```
 
 `node scripts/build.mjs <folder> --export [--out <dir>]` writes each export. DNA's own target is `json`; an engine's
@@ -132,9 +134,19 @@ It infers the Kind the data's shape declares (lists with their key, maps, requir
 data, then exports the data back and compares, value by value: the round trip. Read the Kind it writes, rename what
 needs a better name, and turn ids into references.
 
+## Files written before 2.13.0
+
+Before 2.13.0 DNA's names were Portuguese (`Tabela`, `campos`, `tipo: lista`, `$cor`…). The checker refuses them and
+says so; one command rewrites a folder in place, comments and layout kept, file names too (a second run changes
+nothing):
+
+```
+node scripts/build.mjs <folder | file>… --migrate         # also: npx @ruinosus/dna migrate-names <folder>
+```
+
 ## Games
 
-The factory's game Kinds (Mesa, Fluxo, Quest, Pesca, Album, Gdd, Jogo, Mecanica, `github.com/ruinosus/keepforge/v1`),
-the Roblox target and the games' inventory moved to the **keepforge** plugin: skill `keepforge:dna-jogos`, command
-`npx @ruinosus/keepforge-dna`. Until DNA 3.0.0 their files still check here, and `--find` and `--matrix` still run,
-each with a word that they moved.
+The factory's game Kinds (Roundtable, Flow, Quest, Fishing, Album, Gdd, Game, Mechanic,
+`github.com/ruinosus/keepforge/v1`), the Roblox target and the games' inventory moved to the **keepforge** plugin:
+skill `keepforge:dna-games`, command `npx @ruinosus/keepforge-dna`. Until DNA 3.0.0 their files still check here, and
+`--find` and `--matrix` still run, each with a word that they moved.

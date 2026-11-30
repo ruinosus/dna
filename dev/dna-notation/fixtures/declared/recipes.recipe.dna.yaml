@@ -1,0 +1,9 @@
+apiVersion: github.com/example/shop/v1
+kind: Recipe
+metadata:
+  name: recipes
+spec:
+  title: Recipes
+  recipes:
+    - {id: r_rod, makes: rod, cost: {wood: 8, stone: 6}, station: Bench}
+    - {id: r_pearl, makes: pearl, cost: {stone: 2}, station: Forge}

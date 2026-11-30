@@ -48,7 +48,7 @@ const cases = [
   ['agent-review', [ex('agent-review', 'examples/agents'), '--out', join(work, 'agent-review')]],
   ['process-simulation', [ex('process-simulation', 'examples/hr-help-desk.sim'), '--out', join(work, 'process-simulation')]],
   ['solution', [ex('solution', 'examples/assistant-delivery/assistant-delivery.solution.yaml'), '--out', join(work, 'solution')]],
-  ['dna-notation', [ex('dna-notation', 'examples/riscos.tabela.dna.yaml'), '--out', join(work, 'dna-notation')]],
+  ['dna-notation', [ex('dna-notation', 'examples/risks.table.dna.yaml'), '--out', join(work, 'dna-notation')]],
 ]
 for (const [s, args] of cases) {
   mkdirSync(join(work, s))

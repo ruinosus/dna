@@ -14,68 +14,68 @@ export function stringify(value) {
   return doc.toString({ lineWidth: 0, flowCollectionPadding: false })
 }
 
-// an engine's value under its neutral name ({"$cor": […]}): its type is that name
+// an engine's value under its neutral name ({"$color": […]}): its type is that name
 const special = (v) => { const k = v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v); return k && k.length === 1 && k[0].startsWith('$') && NEUTRAL.includes(k[0].slice(1)) ? k[0].slice(1) : undefined }
-const kindOf = (v) => (v === null || v === undefined ? 'nil' : Array.isArray(v) ? 'lista' : special(v) ?? (typeof v === 'object' ? 'objeto' : typeof v === 'number' ? (Number.isInteger(v) ? 'inteiro' : 'numero') : typeof v === 'boolean' ? 'booleano' : 'texto'))
+const kindOf = (v) => (v === null || v === undefined ? 'nil' : Array.isArray(v) ? 'list' : special(v) ?? (typeof v === 'object' ? 'object' : typeof v === 'number' ? (Number.isInteger(v) ? 'integer' : 'number') : typeof v === 'boolean' ? 'boolean' : 'text'))
 const isId = (k) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)
 
 /** The type of these values (all the values a field takes across the rows). */
 export function infer(values) {
   const vs = values.filter((v) => v !== null && v !== undefined)
-  if (!vs.length) return 'livre'
+  if (!vs.length) return 'any'
   // an empty table is a list and an object at once: it takes the type of its non-empty siblings
-  const empty = (v) => (Array.isArray(v) && !v.length) || (kindOf(v) === 'objeto' && !Object.keys(v).length)
+  const empty = (v) => (Array.isArray(v) && !v.length) || (kindOf(v) === 'object' && !Object.keys(v).length)
   const full = vs.filter((v) => !empty(v))
-  if (!full.length) return 'livre'
+  if (!full.length) return 'any'
   const ks = new Set(full.map(kindOf))
-  if (ks.size === 2 && ks.has('inteiro') && ks.has('numero')) return 'numero'
-  if (ks.size > 1) return 'livre'
+  if (ks.size === 2 && ks.has('integer') && ks.has('number')) return 'number'
+  if (ks.size > 1) return 'any'
   const k = [...ks][0]
-  if (k === 'lista') {
+  if (k === 'list') {
     const items = full.flat()
     const de = infer(items)
-    const rows = items.length && items.every((x) => kindOf(x) === 'objeto')
+    const rows = items.length && items.every((x) => kindOf(x) === 'object')
     const ids = rows && items.every((x) => typeof x.id === 'string') && new Set(items.map((x) => x.id)).size === items.length
-    return { tipo: 'lista', de, ...(ids && full.length === 1 ? { chave: 'id' } : {}) }
+    return { type: 'list', of: de, ...(ids && full.length === 1 ? { key: 'id' } : {}) }
   }
-  if (k === 'objeto') {
+  if (k === 'object') {
     const keys = [...new Set(full.flatMap((o) => Object.keys(o)))]
     // many keys that are names (not field names), each holding the same shape: a map
     const values2 = full.flatMap((o) => Object.values(o))
     const shapes = new Set(values2.map(kindOf))
-    if (keys.length >= 8 && shapes.size === 1 && !keys.every(isId)) return { tipo: 'mapa', de: infer(values2) }
-    if (keys.length >= 12 && shapes.size === 1 && full.length === 1) return { tipo: 'mapa', de: infer(values2) }
+    if (keys.length >= 8 && shapes.size === 1 && !keys.every(isId)) return { type: 'map', of: infer(values2) }
+    if (keys.length >= 12 && shapes.size === 1 && full.length === 1) return { type: 'map', of: infer(values2) }
     // entries of one shape under names (recipes by what they make, rarities by id): a map of that shape
     const sig = (o) => Object.keys(o).sort().join()
-    if (full.length === 1 && keys.length >= 2 && values2.every((v) => kindOf(v) === 'objeto' && Object.keys(v).length >= 2) && new Set(values2.map(sig)).size === 1) return { tipo: 'mapa', de: infer(values2) }
+    if (full.length === 1 && keys.length >= 2 && values2.every((v) => kindOf(v) === 'object' && Object.keys(v).length >= 2) && new Set(values2.map(sig)).size === 1) return { type: 'map', of: infer(values2) }
     // across rows, keys that change and values of one scalar type (a cost: {madeira: 8}): a map
-    if (full.length >= 2 && new Set(full.map(sig)).size > 1 && shapes.size === 1 && ['inteiro', 'numero', 'texto', 'booleano', ...NEUTRAL].includes([...shapes][0])) return { tipo: 'mapa', de: infer(values2) }
-    return { tipo: 'objeto', campos: Object.fromEntries(keys.map((key) => { const t = infer(full.map((o) => o[key])); const all = full.every((o) => o[key] !== undefined && o[key] !== null); return [key, all ? star(t) : t] })) }
+    if (full.length >= 2 && new Set(full.map(sig)).size > 1 && shapes.size === 1 && ['integer', 'number', 'text', 'boolean', ...NEUTRAL].includes([...shapes][0])) return { type: 'map', of: infer(values2) }
+    return { type: 'object', fields: Object.fromEntries(keys.map((key) => { const t = infer(full.map((o) => o[key])); const all = full.every((o) => o[key] !== undefined && o[key] !== null); return [key, all ? star(t) : t] })) }
   }
   return k
 }
-const star = (t) => (typeof t === 'string' ? (t === 'livre' ? t : `${t}*`) : { ...t, obrigatorio: true })
+const star = (t) => (typeof t === 'string' ? (t === 'any' ? t : `${t}*`) : { ...t, required: true })
 
 /** The two DNA files of a value: { kind: text, data: text }. `apart`: what the source held that is not data (code,
  * an engine's objects), with where — said in the Kind's description. */
 export function toDna(value, { name, kindName, api, source, apart = [] }) {
-  // a root that is a list or a map (its keys are names, not fields) goes under `linhas`, and the export gives it back
+  // a root that is a list or a map (its keys are names, not fields) goes under `rows`, and the export gives it back
   const rootType = infer([value])
-  // a value with a `title` of its own goes under `linhas` too: title is every DNA file's own field
-  const list = rootType.tipo !== 'objeto' || 'title' in value
-  const top = list ? { linhas: value } : value
-  const campos = list ? { linhas: star(rootType) } : rootType.campos
+  // a value with a `title` of its own goes under `rows` too: title is every DNA file's own field
+  const list = rootType.type !== 'object' || 'title' in value
+  const top = list ? { rows: value } : value
+  const fields = list ? { rows: star(rootType) } : rootType.fields
   const kind = {
     apiVersion: 'github.com/ruinosus/dna/v1',
     kind: 'Kind',
     metadata: { name },
     spec: {
       title: `${kindName}: inferred from ${source}`,
-      nome: kindName,
-      dono: api,
-      descricao: `Inferred from ${source} by DNA's importer. Read it, rename what needs a better name, mark the required fields and the references (ref Kind…).${apart.length ? ` Left out, not data (it stays where it came from: somenteDocumentar): ${apart.join(', ')}.` : ''}`,
-      campos,
-      ...(list ? { exporta: { raiz: 'linhas' } } : {}),
+      name: kindName,
+      owner: api,
+      description: `Inferred from ${source} by DNA's importer. Read it, rename what needs a better name, mark the required fields and the references (ref Kind…).${apart.length ? ` Left out, not data (it stays where it came from: somenteDocumentar): ${apart.join(', ')}.` : ''}`,
+      fields,
+      ...(list ? { export: { root: 'rows' } } : {}),
     },
   }
   const data = { apiVersion: api, kind: kindName, metadata: { name }, spec: { title: `${kindName} (${source})`, ...top } }
@@ -86,8 +86,8 @@ export function toDna(value, { name, kindName, api, source, apart = [] }) {
 /** A file's name as a DNA name and a Kind name: Config/ShopPlan.json -> { name: 'shop-plan', kindName: 'ShopPlan' } */
 export function names(file) {
   const base = file.split(/[\\/]/).pop().replace(/\.[A-Za-z0-9]+$/, '')
-  const kindName = base.replace(/(^|[-_\s])([a-z])/g, (_, __, c) => c.toUpperCase()).replace(/[^A-Za-z]/g, '').replace(/^[a-z]/, (c) => c.toUpperCase()) || 'Dados'
-  const name = base.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase().replace(/^-|-$/g, '') || 'dados'
+  const kindName = base.replace(/(^|[-_\s])([a-z])/g, (_, __, c) => c.toUpperCase()).replace(/[^A-Za-z]/g, '').replace(/^[a-z]/, (c) => c.toUpperCase()) || 'Data'
+  const name = base.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase().replace(/^-|-$/g, '') || 'data'
   return { name, kindName }
 }
 

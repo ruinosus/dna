@@ -1,0 +1,22 @@
+# Recipes: what they make and what they cost, both pointing at the items of an Item file. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: recipe
+spec:
+  title: The workshop's recipes
+  name: Recipe
+  owner: github.com/example/shop/v1
+  fields:
+    recipes:
+      type: list
+      required: true
+      key: id
+      of:
+        type: object
+        fields:
+          id: id*
+          makes: ref Item.items*
+          cost: {type: map, of: integer, key: ref Item.items, required: true}
+          station: enum Bench|Forge*
+  export: {root: recipes}

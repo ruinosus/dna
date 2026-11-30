@@ -6,21 +6,21 @@
 <p>One script tag and one block, like Mermaid: the block is drawn when the page loads. <code>data-present</code> adds a ▶ button that presents it, one row per slide (← →, Esc, F).</p>
 
 <pre class="dna" data-present>apiVersion: github.com/ruinosus/dna/v1
-kind: Tabela
+kind: Table
 metadata:
-  name: riscos
+  name: risks
 spec:
-  title: Riscos do projeto
-  de: Risco
-  colunas:
+  title: Project risks
+  of: Risk
+  columns:
     id: id*
-    risco: texto*
-    probabilidade: enum baixa|media|alta*
-    impacto: {tipo: inteiro, min: 1, max: 5, obrigatorio: true}
-  linhas:
-    - {id: r1, risco: O fornecedor atrasa a API, probabilidade: media, impacto: 4}
-    - {id: r2, risco: A migração perde dados, probabilidade: baixa, impacto: 5}
-    - {id: r3, risco: A equipe fica sem QA em dezembro, probabilidade: alta, impacto: 3}
+    risk: text*
+    likelihood: enum low|medium|high*
+    impact: {type: integer, min: 1, max: 5, required: true}
+  rows:
+    - {id: r1, risk: The vendor delays the API, likelihood: medium, impact: 4}
+    - {id: r2, risk: The migration loses data, likelihood: low, impact: 5}
+    - {id: r3, risk: The team has no QA in December, likelihood: high, impact: 3}
 </pre>
 
 <script src="dna-render.global.js"></script>

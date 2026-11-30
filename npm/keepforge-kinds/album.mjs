@@ -1,11 +1,11 @@
 // Album — a sticker album of a game's creatures: one page per region with its species (each sticker's number is its
 // place, #01 on), the reward of a full page, the hints a player is given, and tabs that open later. In a pack its
-// species are the fish of a Pesca, and a page's zones are where its fish bite. Shaped after Mar Sem Fim's AlbumV2.
+// species are the fish of a Fishing, and a page's zones are where its fish bite. Shaped after Mar Sem Fim's AlbumV2.
 import { ID, ids, int, list, obj, str } from './schema.mjs'
 
 const schema = obj(['title', 'pages'], {
   title: str,
-  pesca: { ...ID, description: 'the metadata.name of the Pesca its species come from' },
+  fishing: { ...ID, description: 'the metadata.name of the Fishing its species come from' },
   pageSize: int(1),
   hints: list({ type: 'string', enum: ['zone', 'hour', 'bait'] }, { uniqueItems: true }),
   pages: list(obj(['id', 'species'], { id: ID, title: str, zones: list(str, { minItems: 1 }), species: list(ID, { minItems: 1 }), reward: obj([], { title: str }) }), { minItems: 1 }),
@@ -34,12 +34,12 @@ function rules(s) {
   return e
 }
 
-// every species is a fish of the Pesca (the one named, or the pack's); a page's zones hold each of its fish
-const refs = (s) => where(s).map(([id, path]) => ({ path, kind: 'Pesca', collection: 'fish', id, in: s.pesca, soft: !s.pesca }))
+// every species is a fish of the Fishing (the one named, or the pack's); a page's zones hold each of its fish
+const refs = (s) => where(s).map(([id, path]) => ({ path, kind: 'Fishing', collection: 'fish', id, in: s.fishing, soft: !s.fishing }))
 function packRules(s, find) {
-  const pesca = find('Pesca', s.pesca), e = []
-  if (!pesca) return e
-  const fish = Object.fromEntries((pesca.spec.fish || []).map((f) => [f.id, f]))
+  const fishing = find('Fishing', s.fishing), e = []
+  if (!fishing) return e
+  const fish = Object.fromEntries((fishing.spec.fish || []).map((f) => [f.id, f]))
   ;(s.pages || []).forEach((p, i) => {
     if (!p.zones) return
     p.species.forEach((sp, j) => {
@@ -74,3 +74,6 @@ const present = {
 }
 
 export default { schema, rules, refs, packRules, draw, present, export: exportAlbum, ids: (s) => ({ species: where(s).map(([sp]) => sp), pages: ids(s.pages) }) }
+
+// the old name of its one renamed field, rewritten by dna migrate-names
+export const migrate = (doc, h) => h.renameKeys(h.at(doc.contents, 'spec'), { pesca: 'fishing' })

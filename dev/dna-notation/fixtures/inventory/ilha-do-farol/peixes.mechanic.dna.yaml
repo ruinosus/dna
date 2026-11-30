@@ -1,0 +1,20 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mechanic
+metadata:
+  name: peixes
+spec:
+  title: Peixes e raridades
+  game: ilha-do-farol
+  area: fishing
+  summary: Os peixes por raridade, zona e hora, e a chance de cada um.
+  where: [src/Config/Peixes.luau]
+  entries: 24
+  fields: [id, rarity, weight, price, zones, hour]
+  kind: Fishing
+  coverage: partial
+  gaps: [a mutação por clima, o peso sorteado entre dois limites]
+  exports: src/Config/Peixes.luau
+  owner: squad-farol
+  sharedWith: [barco-veloz]
+  extensions:
+    - {kind: Fishing, fields: [mutations, zoneHalf, zoneSpeed]}

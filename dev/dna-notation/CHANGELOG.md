@@ -1,5 +1,15 @@
 # Changelog — dna-notation
 
+## 2.13.0 — 2026-11-30
+
+- English: the core's declaration language, types, Table (was Tabela) and neutral types; the examples (Decision,
+  risks), the fixtures (`declared`, `import-json`, `inventory`, `pack`), the demo and the paste-and-see page.
+  `fixtures/old-names` keeps a pack in the old names, for the migration's checks.
+- `--migrate` (`dna migrate-names`, `src/migrate-files.mjs`; core `npm/dna-render/migrate.mjs`): the old names
+  rewritten in place, only the renamed words changed, file names too, idempotent; the checker refuses an old name with
+  that hint. The deprecated game copy (`npm/keepforge-kinds` 0.7.0) carries keepforge's English Kinds and their
+  migration.
+
 ## 2.12.0 — 2026-11-30
 
 - Neutral: the core names no engine (targets, its own json; neutral types for an engine's values); the importer

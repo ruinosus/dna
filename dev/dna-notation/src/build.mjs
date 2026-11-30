@@ -9,9 +9,11 @@
 //   node scripts/build.mjs <data.json>… --import [--out dir] [--api github.com/<owner>/v1] [--kind Name] [--name name]
 //                                                                   any JSON into DNA: the Kind its shape declares and its data,
 //                                                                   then the round trip (export, compare: the same data?)
+//   node scripts/build.mjs <folder | file>… --migrate                 dna migrate-names: rewrites the names DNA had before 2.13.0
+//                                                                   (Portuguese) in place — kinds, fields, values, file names; idempotent
 // A file's folder may declare Kinds (<name>.kind.dna.yaml, kind: Kind): they are read first.
 //
-// Until 3.0.0, for the factory's games (they moved to the keepforge plugin, skill keepforge:dna-jogos, and
+// Until 3.0.0, for the factory's games (they moved to the keepforge plugin, skill keepforge:dna-games, and
 // npx @ruinosus/keepforge-dna): the game Kinds (github.com/ruinosus/keepforge/v1) still check here, and --find /
 // --matrix (with --root) still run, each with a word that they moved. A game's Luau is read there, not here.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
@@ -20,9 +22,10 @@ import { tmpdir } from 'node:os'
 import { check, checkPack, css, declare, diff, diffText, esc, exportDoc, exportPack, known, names, PACK_FILE, render, toDna, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 import { find, matrix, matrixPage, matrixText, rows } from './inventory.mjs'
+import { migrateFiles } from './migrate-files.mjs'
 
 use(keepforge) // until 3.0.0: the games' Kinds, moved to keepforge
-const MOVED = 'moved to the keepforge plugin (skill keepforge:dna-jogos, npx @ruinosus/keepforge-dna); still here until DNA 3.0.0'
+const MOVED = 'moved to the keepforge plugin (skill keepforge:dna-games, npx @ruinosus/keepforge-dna); still here until DNA 3.0.0'
 const GAMES = keepforge.apiVersion
 let told = false
 const tell = (what) => { if (!told) console.log(`• ${what}: ${MOVED}`); told = true }
@@ -40,7 +43,7 @@ const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)
 const inventory = flag('--matrix') || query !== undefined
 const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
 if (!inputs.length) {
-  console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder> | <data.json>… [--check | --mermaid | --export | --import | --out <folder>]')
+  console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder> | <data.json>… [--check | --mermaid | --export | --import | --migrate | --out <folder>]')
   process.exit(1)
 }
 if (target !== 'json') {
@@ -66,6 +69,13 @@ const page = (doc, text, to) => {
 
 for (const input of inputs) {
   if (!existsSync(input)) { console.error(`✗ ${input}: no such file or folder`); bad++; continue }
+  if (flag('--migrate')) {
+    const m = migrateFiles(input)
+    for (const f of m.rewritten) console.log(`✓ ${f}: English names`)
+    for (const [a, b] of m.renamed) console.log(`✓ ${a} → ${basename(b)}`)
+    console.log(`${input}: ${m.rewritten.length} of ${m.files} files rewritten, ${m.renamed.length} renamed${m.rewritten.length || m.renamed.length ? '' : ' (already in English)'}`)
+    continue
+  }
   if (flag('--import')) {
     if (!/\.json$/i.test(input)) { console.log(`✗ ${input}: DNA imports JSON. ${/\.luau?$/i.test(input) ? `A game's Luau (target roblox) is ${MOVED.replace('; still here until DNA 3.0.0', '')}.` : 'Another engine\'s file comes through its target\'s package.'}`); bad++; continue }
     // any JSON -> the Kind it declares + its data; then export it to JSON and compare

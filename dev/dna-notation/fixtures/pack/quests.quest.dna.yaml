@@ -7,7 +7,7 @@ spec:
   title: O primeiro atum
   giver: Pescador
   steps:
-    - {goal: ir, target: OpenSea}
-    - {goal: pescar, target: atum, count: 1}
-    - {goal: entregar, target: Pescador}
+    - {goal: go, target: OpenSea}
+    - {goal: fish, target: atum, count: 1}
+    - {goal: deliver, target: Pescador}
   reward: {xp: 50, coins: 20, item: isca_brilhante}
