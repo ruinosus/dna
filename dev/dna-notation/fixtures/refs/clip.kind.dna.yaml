@@ -1,0 +1,32 @@
+# An animation clip: its rig, its markers and its keys — a key's marker is one of the same clip's markers, a joint
+# one of the rig r15's joints, an angle in degrees, the effort one of two values that say what they mean. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: clip
+spec:
+  title: An animation clip on a rig
+  name: Clip
+  owner: github.com/example/motion/v1
+  fields:
+    rig: ref Rig*
+    length: {type: number, unit: s, min: 0, required: true}
+    markers:
+      type: list
+      key: id
+      max: 4
+      of:
+        type: object
+        fields:
+          id: id*
+          at: {type: number, unit: s, min: 0, required: true}
+    keys:
+      type: list
+      required: true
+      of:
+        type: object
+        fields:
+          joint: ref Rig/r15.joints*
+          angle: {type: number, unit: deg, min: -180, max: 180, required: true}
+          marker: ref .markers
+          effort: {type: enum, values: {light: follows the motion, heavy: carries the weight}}

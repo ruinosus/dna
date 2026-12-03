@@ -97,6 +97,37 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(ex.ok && ex.data.guarantee === 8 && ex.data.rows.length === 3, 'a Table exports its constants on top and its rows')
 }
 
+// references that name what they point at: in the same file, ambiguous, of another Kind; a unit; an enum's meanings
+{
+  const dir = join(here, '../fixtures/refs')
+  const src = readdirSync(dir).filter((f) => f.endsWith('.dna.yaml')).map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }))
+  const clean = checkPack(src)
+  ok(!clean.errors.length && clean.files.length === 6, 'a pack with a ref to its own list (ref .markers), a unit and an enum with meanings checks clean', JSON.stringify(clean.errors))
+  const edit = (file, from, to) => src.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const cases = [
+    ['a ref .list to an id of another file (the marker of another clip)', edit('wave.clip.dna.yaml', 'marker: lift', 'marker: kick'), /"kick": not one of the markers of this file \(lift, drop\)/],
+    ['a ref .list to a list with no key', edit('clip.kind.dna.yaml', 'marker: ref .markers', 'marker: ref .keys'), /\.keys: this Clip has no list with a key named keys at its top/],
+    ['an id two files hold, from a ref that names no file', edit('clip.kind.dna.yaml', 'joint: ref Rig/r15.joints*', 'joint: ref Rig.joints*'), /"torso" is in 2 Rig files \(r15, r6\): write ref Rig\/<name>\.joints/],
+    ['a name that is a file of another Kind', edit('wave.clip.dna.yaml', 'rig: r15', 'rig: cast'), /"cast": no Rig has this name in the pack \(there is a Clip named "cast"\)/],
+    ['a value outside an enum with meanings, told with them', edit('wave.clip.dna.yaml', 'effort: light', 'effort: medium'), /"medium" is not one of light \(follows the motion\), heavy \(carries the weight\)/],
+    ['a number past its bound, told in its unit', edit('wave.clip.dna.yaml', 'angle: 90', 'angle: 200'), /at most 180 deg/],
+    ['a number in a unit written as text', edit('wave.clip.dna.yaml', 'angle: 90', 'angle: 90deg'), /must be a number in deg, not "90deg"/],
+    ['a list longer than its max', edit('clip.kind.dna.yaml', 'max: 4', 'max: 1'), /markers: at most 1 item$/],
+    ['a unit on a text', edit('rig.kind.dna.yaml', 'id: id*', 'id: {type: id, unit: deg}'), /unit is for a number or an integer/],
+    ['a unit that is not a short word', edit('clip.kind.dna.yaml', 'unit: deg', 'unit: "deg (0-180)"'), /unit "deg \(0-180\)" is a short word/],
+    ['an enum whose meanings are not texts', edit('clip.kind.dna.yaml', 'heavy: carries the weight', 'heavy: [1, 2]'), /each value of the enum means a text/],
+  ]
+  for (const [what, s, want] of cases) {
+    const { errors } = checkPack(s)
+    ok(errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused with its line`, JSON.stringify(errors))
+  }
+  checkPack(src) // the fixtures' own declarations again, after the cases redeclared them
+  const out = mkdtempSync(join(tmpdir(), 'dna-refs-'))
+  const page = run(join(dir, 'wave.clip.dna.yaml'), '--out', out)
+  const html = existsSync(join(out, 'wave.clip.html')) ? readFileSync(join(out, 'wave.clip.html'), 'utf8') : ''
+  ok(page.status === 0 && /90 <span class="dna-mut">deg<\/span>/.test(html) && /heavy <span class="dna-mut">— carries the weight<\/span>/.test(html), 'the page shows a number with its unit (90 deg) and an enum value with its meaning', page.stdout)
+}
+
 // the importer from JSON, with its round trip
 {
   const imp = join(here, '../fixtures/import-json')

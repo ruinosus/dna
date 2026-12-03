@@ -1,5 +1,11 @@
 # Changelog — dna-notation
 
+## 2.18.0 — 2026-12-03
+
+- `ref .list` (same file), the ambiguous ref and the ref to another Kind's name in `checkPack`; `unit` on number and
+  integer; the enum's `values: {value: meaning}`; a list's `max` (maxItems). Fixture `fixtures/refs` (made up: a Rig
+  and its Clips).
+
 ## 2.17.1 — 2026-11-30
 
 - `npm/dna-render/README.md`: the Table's 2.14–2.17 features. No behaviour changes.
