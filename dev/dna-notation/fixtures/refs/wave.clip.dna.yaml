@@ -1,0 +1,14 @@
+apiVersion: github.com/example/motion/v1
+kind: Clip
+metadata:
+  name: wave
+spec:
+  title: Wave
+  rig: r15
+  length: 1.2
+  markers:
+    - {id: lift, at: 0.2}
+    - {id: drop, at: 0.9}
+  keys:
+    - {joint: arm, angle: 90, marker: lift, effort: heavy}
+    - {joint: arm, angle: 10, marker: drop, effort: light}

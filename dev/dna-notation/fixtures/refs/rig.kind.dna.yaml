@@ -1,0 +1,19 @@
+# A skeleton: its joints, each pointing at its parent in the same file. (Made up.)
+apiVersion: github.com/ruinosus/dna/v1
+kind: Kind
+metadata:
+  name: rig
+spec:
+  title: A skeleton and its joints
+  name: Rig
+  owner: github.com/example/motion/v1
+  fields:
+    joints:
+      type: list
+      required: true
+      key: id
+      of:
+        type: object
+        fields:
+          id: id*
+          parent: ref .joints

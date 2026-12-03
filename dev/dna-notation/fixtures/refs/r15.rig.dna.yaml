@@ -1,0 +1,10 @@
+apiVersion: github.com/example/motion/v1
+kind: Rig
+metadata:
+  name: r15
+spec:
+  title: Fifteen joints (three here)
+  joints:
+    - {id: root}
+    - {id: torso, parent: root}
+    - {id: arm, parent: torso}

@@ -53,6 +53,12 @@ diff(a, b)                                         // { same, diffs } — two da
     value: value` for a map of scalars); two rows under the same keys are refused;
   - `export.comments`, `export.types` (`{a.b: text}`, paths of the exported data), `export.header`, `export.order:
     source | alpha` and `export.name` reach the target as `notes`, for it to write what it can.
+- **References, units, meanings** (2.18): `ref .<list>` is an id of a keyed list of the same file (checked file by
+  file); `ref <Kind>.<list>` naming no file refuses an id two files hold (`"torso" is in 2 Rig files (r15, r6): write
+  ref Rig/<name>.joints`); a name that is a file of another Kind says so (`(there is a Clip named "cast")`). Only a
+  keyed list (or a map) at a Kind's top gives its ids to refs. `{type: number, unit: deg}`: the page shows `90 deg`
+  and an error says the unit; nothing is converted. `{type: enum, values: {light: …, heavy: carries the weight}}`:
+  the error and the page say what each value means (`enum a|b` still holds). A list's `max` is its most items.
 - A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).
 - **Targets**: `registerTarget({ name, extension, serialize(data, { from, version, notes }) })`; `notes` = `{ comments, types, header, order,
   name }` from an export, for a target that can write them. The core has `json`; an

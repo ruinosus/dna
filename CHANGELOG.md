@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.18.0 — 2026-12-03
+
+- **Added.** `ref .<list>`: an id of a keyed list of the same file, checked file by file (a clip's marker is one of
+  that clip's markers, not any clip's). `unit` on a number or an integer (`{type: number, unit: deg}`): the page shows
+  `90 deg` and an error says the unit; nothing is converted, no dimensional analysis. The enum's long form `{type: enum,
+  values: {light: …, heavy: carries the weight}}`: the error, the page and the dna-notation skill say what each value
+  means; `enum a|b` still holds.
+- **Changed.** `checkPack`: a `ref <Kind>.<list>` that names no file and whose id two files hold is refused (`"torso" is
+  in 2 Rig files (r15, r6): write ref Rig/<name>.joints`) — a pack that checked clean may not; a name that is no file of
+  its Kind but is one of another Kind says so (`(there is a Clip named "cast")`).
+- **Fixed.** A list's `max` was dropped by the checker; it is now its most items.
+- `@ruinosus/dna-render` 0.11.0.
+
 ## 2.17.1 — 2026-11-30
 
 - The core's README tells what the Table gained from 2.14 to 2.17 (refs to other Tables, `inCode` and `proposed`,

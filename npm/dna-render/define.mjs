@@ -6,12 +6,15 @@
 //   text · integer · number · boolean · id · any                  a scalar (any: anything, carried as it is)
 //   "integer*"                                                    * = required
 //   "enum low|medium|high"                                        one of these values
+//   {type: enum, values: {low: "…", high: "carries the weight"}}  one of these values, each with what it means
 //   "ref Item"  "ref Item.items"  "ref Table/prices"              the metadata.name of an Item file; an id of the list
 //                                                                 `items` of any Item; an id of the Table «prices»
-//   {type: list, of: <type>, key: id, min: 1}                     a list (key: the field of each item that is its id)
+//   "ref .markers"                                                an id of the list `markers` of this same file
+//   {type: list, of: <type>, key: id, min: 1, max: 8}             a list (key: the field of each item that is its id)
 //   {type: object, fields: {name: <type>, …}}                     an object with these fields, and no other
 //   {type: map, of: <type>, key: <ref type>}                      an object whose keys are ids, each value of a type
 //   {type: integer, min: 0, max: 100, required: true, description: …}
+//   {type: number, unit: deg}                                     a number in a unit: shown beside it, not converted
 //   {type: text, inCode: true}                                    (a Table's column) each value is a word the game's code
 //                                                                 holds, in one of the Table's code.files (a row with
 //                                                                 proposed: true is not in the code yet, and not looked for)
@@ -37,18 +40,28 @@ export function normal(t, at = 'type') {
   }
   if (!t || typeof t !== 'object' || !TYPES.includes(t.type)) throw new Error(`${at}: a type is one of ${TYPES.join(', ')}`)
   if (t.type === 'ref' && typeof t.kind === 'string' && !t.target) return { ...t, ...parseRef(t.kind + (t.collection ? `.${t.collection}` : '')) }
+  // the long enum: each value with what it means
+  if (t.type === 'enum' && t.values && typeof t.values === 'object' && !Array.isArray(t.values)) return { ...t, values: Object.keys(t.values), meanings: t.values }
   return t
 }
 function parseRef(r) {
+  const local = /^\.([A-Za-z0-9_]+)$/.exec(r.trim())
+  if (local) return { local: true, collection: local[1] }
   const m = /^([A-Z][A-Za-z]*)(?:\/([a-z0-9-]+))?(?:\.([A-Za-z0-9_]+))?$/.exec(r.trim())
-  if (!m) throw new Error(`ref "${r}": write ref Kind, ref Kind.list or ref Kind/name`)
+  if (!m) throw new Error(`ref "${r}": write ref Kind, ref Kind.list, ref Kind/name or ref .list (a list of this file)`)
   return { target: m[1], name: m[2], collection: m[3] ?? (m[2] ? 'rows' : undefined) }
 }
+const UNIT = /^[A-Za-z%°/]+$/
 
 /** The JSON Schema of a type, for the checker. */
 export function compile(t, at = 'type') {
   const n = normal(t, at)
   const more = { ...(n.description ? { description: n.description } : {}) }
+  if (n.unit !== undefined) {
+    if (n.type !== 'number' && n.type !== 'integer') throw new Error(`${at}: unit is for a number or an integer`)
+    if (typeof n.unit !== 'string' || !UNIT.test(n.unit)) throw new Error(`${at}: unit ${JSON.stringify(n.unit)} is a short word (deg, s, studs, %)`)
+    more.unit = n.unit
+  }
   if (SCALAR[n.type]) {
     const s = { ...SCALAR[n.type], ...more }
     if (n.min !== undefined) s.minimum = n.min
@@ -56,9 +69,13 @@ export function compile(t, at = 'type') {
     if (n.type === 'text' && n.min !== undefined) { delete s.minimum; s.minLength = n.min }
     return s
   }
-  if (n.type === 'enum') return { enum: n.values, ...more }
+  if (n.type === 'enum') {
+    if (!Array.isArray(n.values) || !n.values.length) throw new Error(`${at}: an enum has values (enum a|b, or values: {a: what a means})`)
+    if (n.meanings && !Object.values(n.meanings).every((m) => typeof m === 'string')) throw new Error(`${at}: each value of the enum means a text`)
+    return { enum: n.values, ...(n.meanings ? { meanings: n.meanings } : {}), ...more }
+  }
   if (n.type === 'ref') return { type: 'string', minLength: 1, ...more }
-  if (n.type === 'list') return { type: 'array', items: compile(n.of ?? 'any', `${at}.of`), ...(n.min ? { minItems: n.min } : {}), ...more }
+  if (n.type === 'list') return { type: 'array', items: compile(n.of ?? 'any', `${at}.of`), ...(n.min ? { minItems: n.min } : {}), ...(n.max !== undefined ? { maxItems: n.max } : {}), ...more }
   if (n.type === 'map') return { type: 'object', additionalProperties: compile(n.of ?? 'any', `${at}.of`), ...more }
   const fields = Object.entries(n.fields ?? {})
   return {
@@ -72,7 +89,7 @@ export function compile(t, at = 'type') {
 function walk(t, v, path, out) {
   if (v === undefined || v === null) return
   const n = normal(t)
-  if (n.type === 'ref' && typeof v === 'string') out.refs.push({ path, kind: n.target, id: v, ...(n.collection ? { collection: n.collection } : {}), ...(n.name ? { in: n.name } : {}) })
+  if (n.type === 'ref' && typeof v === 'string') out.refs.push({ path, ...(n.local ? { local: true } : { kind: n.target }), id: v, ...(n.collection ? { collection: n.collection } : {}), ...(n.name ? { in: n.name } : {}) })
   if (n.type === 'list' && Array.isArray(v)) {
     if (n.key) {
       const seen = new Set()
@@ -101,15 +118,30 @@ function rule(r, spec) {
 }
 
 const isRows = (v) => Array.isArray(v) && v.length && v.every((x) => x && typeof x === 'object' && !Array.isArray(x))
-/** A spec drawn without a drawing of its own: lists of rows as tables, the rest as a list of fields. */
-export function drawData(s, esc, skip = ['title']) {
-  const cell = (v) => (v === undefined || v === null ? '' : typeof v === 'object' ? `<code>${esc(JSON.stringify(v))}</code>` : esc(v))
+// what the page says beside a value: its unit, an enum value's meaning — {field: {unit, meanings}, 'list.column': …}
+function shown(fields, under = '') {
+  const out = {}
+  for (const [k, t] of Object.entries(fields ?? {})) {
+    let n
+    try { n = normal(t) } catch { continue }
+    if (n.unit || n.meanings) out[under + k] = { unit: n.unit, meanings: n.meanings }
+    const row = n.type === 'list' && n.of ? (() => { try { return normal(n.of) } catch { return {} } })() : {}
+    if (!under && row.type === 'object') Object.assign(out, shown(row.fields, `${k}.`))
+  }
+  return out
+}
+/** A spec drawn without a drawing of its own: lists of rows as tables, the rest as a list of fields. `say` (from
+ * shown) puts a value's unit or meaning beside it: 90 deg, heavy — carries the weight. */
+export function drawData(s, esc, skip = ['title'], say = {}) {
+  const cell = (v, a) => (v === undefined || v === null ? '' : typeof v === 'object' ? `<code>${esc(JSON.stringify(v))}</code>`
+    : a?.unit && typeof v === 'number' ? `${esc(v)} <span class="dna-mut">${esc(a.unit)}</span>`
+      : a?.meanings?.[v] !== undefined ? `${esc(v)} <span class="dna-mut">— ${esc(a.meanings[v])}</span>` : esc(v))
   const parts = Object.entries(s).filter(([k]) => !skip.includes(k)).map(([k, v]) => {
     if (isRows(v)) {
       const cols = [...new Set(v.flatMap((x) => Object.keys(x)))]
-      return `<h4 class="dna-h">${esc(k)} <span class="dna-mut">${v.length}</span></h4><div class="dna-scroll"><table class="dna-table dna-rows"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.map((x) => `<tr>${cols.map((c) => `<td>${cell(x[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      return `<h4 class="dna-h">${esc(k)} <span class="dna-mut">${v.length}</span></h4><div class="dna-scroll"><table class="dna-table dna-rows"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${v.map((x) => `<tr>${cols.map((c) => `<td>${cell(x[c], say[`${k}.${c}`])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     }
-    return `<div class="dna-row"><b>${esc(k)}</b><span>${cell(v)}</span></div>`
+    return `<div class="dna-row"><b>${esc(k)}</b><span>${cell(v, say[k])}</span></div>`
   })
   return `<div class="dna-title">${esc(s.title ?? '')}</div>${parts.join('')}`
 }
@@ -136,7 +168,7 @@ export function defineKind(d) {
     ids: (s) => Object.fromEntries(top.flatMap(([k, t]) => { const n = normal(t); return n.type === 'list' && n.key && Array.isArray(s[k]) ? [[k, s[k].map((x) => x?.[n.key])]] : n.type === 'map' && s[k] ? [[k, Object.keys(s[k])]] : [] })),
     export(s) { const data = omit(s, ['title', ...(d.export?.omit ?? [])]); return root ? data[root] : data },
     notes: () => notesFrom(d.export),
-    draw: (s, doc, esc) => drawData(s, esc),
+    draw: (s, doc, esc) => drawData(s, esc, ['title'], shown(fields)),
   }
 }
 
@@ -248,7 +280,7 @@ export const Table = {
     const rows = s.export?.as === 'map' ? filed() : s.rows
     return s.constants ? { ...s.constants, [s.export?.field ?? 'rows']: rows } : rows
   },
-  draw: (s, doc, esc) => drawData({ title: s.title, ...(s.constants ?? {}), [s.of ?? 'rows']: s.rows }, esc),
+  draw: (s, doc, esc) => drawData({ title: s.title, ...(s.constants ?? {}), [s.of ?? 'rows']: s.rows }, esc, ['title'], shown({ [s.of ?? 'rows']: { type: 'list', of: { type: 'object', fields: s.columns } } })),
   // presented a row at a time: the row lit, its cells told
   present: {
     items: (s) => s.rows ?? [], selector: '.dna-rows tbody tr',

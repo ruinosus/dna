@@ -13,7 +13,7 @@ import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.10.1'
+export const version = '0.11.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -95,19 +95,21 @@ function validate(s, v, path, out) {
   const typeOk = !t || (t === 'object' ? v !== null && typeof v === 'object' && (!Array.isArray(v) || emptyTable)
     : t === 'array' ? Array.isArray(v) || emptyTable : t === 'integer' ? Number.isInteger(v) : t === 'number' ? typeof v === 'number'
       : t === 'boolean' ? typeof v === 'boolean' : t === 'string' ? typeof v === 'string' : true)
-  if (!typeOk) { out.push({ path, msg: `${at}: must be ${t === 'object' ? 'a map' : t === 'array' ? 'a list' : `a ${t}`}, not ${show(v)}` }); return }
-  if (s.enum && !s.enum.includes(v)) out.push({ path, msg: `${at}: ${show(v)} is not one of ${s.enum.join(', ')}` })
+  const unit = s.unit ? ` ${s.unit}` : ''
+  if (!typeOk) { out.push({ path, msg: `${at}: must be ${t === 'object' ? 'a map' : t === 'array' ? 'a list' : `a ${t}`}${s.unit ? ` in ${s.unit}` : ''}, not ${show(v)}` }); return }
+  if (s.enum && !s.enum.includes(v)) out.push({ path, msg: `${at}: ${show(v)} is not one of ${s.meanings ? s.enum.map((x) => `${x} (${s.meanings[x]})`).join(', ') : s.enum.join(', ')}` })
   if (typeof v === 'string') {
     if (s.minLength && v.length < s.minLength) out.push({ path, msg: `${at}: empty` })
     if (s.pattern && !new RegExp(s.pattern).test(v)) out.push({ path, msg: `${at}: ${show(v)} is not in the form ${s.pattern}` })
   }
   if (typeof v === 'number') {
-    if (s.minimum !== undefined && v < s.minimum) out.push({ path, msg: `${at}: at least ${s.minimum}` })
-    if (s.maximum !== undefined && v > s.maximum) out.push({ path, msg: `${at}: at most ${s.maximum}` })
+    if (s.minimum !== undefined && v < s.minimum) out.push({ path, msg: `${at}: at least ${s.minimum}${unit}` })
+    if (s.maximum !== undefined && v > s.maximum) out.push({ path, msg: `${at}: at most ${s.maximum}${unit}` })
     if (s.exclusiveMinimum !== undefined && v <= s.exclusiveMinimum) out.push({ path, msg: `${at}: above ${s.exclusiveMinimum}` })
   }
   if (Array.isArray(v)) {
     if (s.minItems && v.length < s.minItems) out.push({ path, msg: `${at}: at least ${s.minItems} item${s.minItems > 1 ? 's' : ''}` })
+    if (s.maxItems !== undefined && v.length > s.maxItems) out.push({ path, msg: `${at}: at most ${s.maxItems} item${s.maxItems === 1 ? '' : 's'}` })
     if (s.uniqueItems && new Set(v.map(show)).size !== v.length) out.push({ path, msg: `${at}: an item is repeated` })
     if (s.items) v.forEach((x, i) => validate(s.items, x, [...path, i], out))
   }
@@ -194,7 +196,8 @@ export function check(text, { file } = {}) {
 // A Kind may say what its file holds for the others (`ids(spec)` -> { collection: [id…] }) and what it points at
 // (`refs(spec)` -> [{ path, kind, name? , collection?, id, in?, soft? }]): a ref with `collection` is an id inside a
 // file of `kind` (the file named `in`, or any); without it, the `metadata.name` of a file of `kind`. A `soft` ref is
-// checked only when the pack has a file of that kind.
+// checked only when the pack has a file of that kind. A `local` ref is an id of a list of the same file. An id that
+// any file may hold and that two files hold is ambiguous: the ref names the file.
 
 /** Checks every file and what each says of the others: [{ file, text }] (dna-pack.yaml among them, when the pack has
  * one) -> { files: [{ file, doc, kind, at }], errors: [{ file, line, msg }], manifest }.
@@ -230,12 +233,24 @@ export function checkPack(sources, { exists, read } = {}) {
   }
   for (const f of files) {
     for (const r of kinds[f.kind].refs?.(f.doc.spec) ?? []) {
+      const idsOf = (t, kind) => kinds[kind].ids?.(t.doc.spec)[r.collection]
+      if (r.local) {
+        const own = idsOf(f, f.kind)
+        if (!own) errors.push({ file: f.file, line: f.at(r.path), msg: `.${r.collection}: this ${f.kind} has no list with a key named ${r.collection} at its top` })
+        else if (!own.includes(r.id)) errors.push({ file: f.file, line: f.at(r.path), msg: `${JSON.stringify(r.id)}: not one of the ${r.collection} of this file (${own.join(', ') || 'none'})` })
+        continue
+      }
       const pool = byKind[r.kind] ?? {}
       const where = r.in ? (pool[r.in] ? [pool[r.in]] : []) : Object.values(pool)
       if (!Object.keys(pool).length && r.soft) continue
       if (r.in && !where.length) { errors.push({ file: f.file, line: f.at(r.path), msg: `${r.kind} ${JSON.stringify(r.in)}: no such file in the pack (${Object.keys(pool).join(', ') || `no ${r.kind}`})` }); continue }
-      const found = r.collection ? where.some((t) => (kinds[r.kind].ids?.(t.doc.spec)[r.collection] ?? []).includes(r.id)) : where.some((t) => t.doc.metadata.name === r.id)
-      if (!found) errors.push({ file: f.file, line: f.at(r.path), msg: `${JSON.stringify(r.id)}: ${r.collection ? `not one of the ${r.collection} of ${r.in ?? `any ${r.kind}`}` : `no ${r.kind} has this name`} in the pack` })
+      const hits = r.collection ? where.filter((t) => (idsOf(t, r.kind) ?? []).includes(r.id)) : where.filter((t) => t.doc.metadata.name === r.id)
+      if (hits.length > 1 && r.collection && !r.in) errors.push({ file: f.file, line: f.at(r.path), msg: `${JSON.stringify(r.id)} is in ${hits.length} ${r.kind} files (${hits.map((t) => t.doc.metadata.name).sort().join(', ')}): write ref ${r.kind}/<name>.${r.collection}` })
+      if (!hits.length) {
+        // the name of a file of another Kind: said, as the likely slip
+        const other = r.collection ? undefined : Object.keys(byKind).find((k) => k !== r.kind && Object.values(byKind[k]).some((t) => t.doc.metadata.name === r.id))
+        errors.push({ file: f.file, line: f.at(r.path), msg: `${JSON.stringify(r.id)}: ${r.collection ? `not one of the ${r.collection} of ${r.in ?? `any ${r.kind}`}` : `no ${r.kind} has this name`} in the pack${other ? ` (there is a ${other} named ${JSON.stringify(r.id)})` : ''}` })
+      }
     }
     // what a Kind says of another file beyond an id (an album page's zones against its fish's zones…)
     const find = (kind, name) => (name ? byKind[kind]?.[name]?.doc : Object.values(byKind[kind] ?? {})[0]?.doc)

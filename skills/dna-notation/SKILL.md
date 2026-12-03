@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.17.1"
+  version: "2.18.0"
 ---
 
 # DNA
@@ -71,15 +71,24 @@ spec:
           status: enum proposed|accepted|superseded*
           supersedes: ref Decision.decisions
           impact: {type: integer, min: 1, max: 5}
+          effort: {type: number, unit: h}               # shown as 4 h; not converted
+          reversible: {type: enum, values: {yes: undone in a day, no: a one-way door}}
+          follows: ref .decisions                       # a decision of this same file
   rules: [{unique: decisions.title}]   # also {sum: list.field, equals: 100}
   export: {root: decisions}            # what the export gives: this field (else the whole spec but title)
 ```
 
-Types: `text integer number boolean id any`, `enum a|b`, `ref Kind` · `ref Kind.list` · `ref Table/name`,
-`list` (`of`, `key`, `min`), `object` (`fields`), `map` (`of`, `key`), and the values an engine has, under neutral
-names: `color` `vector2` `vector3` `measure` `measure2` `range` `rect` `pose` `option` `namedColor` `gradient` `curve`
-(written `{"$color": [r, g, b]}`; an engine's target translates them). Long form: `{type, required, min, max,
-description}`.
+Types: `text integer number boolean id any`, `enum a|b`, `ref Kind` · `ref Kind.list` · `ref Kind/name.list` ·
+`ref .list` (this file's list) · `ref Table/name`, `list` (`of`, `key`, `min`, `max`), `object` (`fields`), `map` (`of`,
+`key`), and the values an engine has, under neutral names: `color` `vector2` `vector3` `measure` `measure2` `range`
+`rect` `pose` `option` `namedColor` `gradient` `curve` (written `{"$color": [r, g, b]}`; an engine's target translates
+them). Long form: `{type, required, min, max, description}`; a number or an integer may say its `unit` (`deg`, `s`,
+`%`: shown beside the value and in its errors, never converted); an enum may say what each value means, `values:
+{value: meaning}` — the error and the page show the meaning, and whoever reads the file knows what to write.
+
+A ref finds the id in the pack: `ref Kind.list` takes any file of that Kind, and an id two of them hold is refused —
+name the file (`ref Rig/r15.joints`) or, for the same file, write `ref .list`. Only a list with a `key` (or a map) at a
+Kind's top gives its ids. A name that is another Kind's file is told so (`there is a Clip named "cast"`).
 
 ## A Table — rows that need no Kind of their own
 

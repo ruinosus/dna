@@ -1,0 +1,12 @@
+apiVersion: github.com/example/motion/v1
+kind: Clip
+metadata:
+  name: cast
+spec:
+  title: Cast
+  rig: r15
+  length: 0.8
+  markers:
+    - {id: kick, at: 0.3}
+  keys:
+    - {joint: torso, angle: -20, marker: kick, effort: heavy}
