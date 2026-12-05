@@ -61,6 +61,8 @@ diff(a, b)                                         // { same, diffs } — two da
   the error and the page say what each value means (`enum a|b` still holds). A list's `max` is its most items.
 - **`Method`** (2.19.0): how to make something with a tool — the tool, the steps, the cost and its cap, the key by its
   NAME, the license and who confirmed it, the pitfalls, who tested it (`method.mjs`).
+- **`WorkItem`** (2.20.0): a piece of work with a state — a ticket, a story, a task, a bug — with its acceptance criteria,
+  its links across the pack (a `blocks` loop refused) and its status history (each move checked) (`workitem.mjs`).
 - **No secret in any file**: `check` refuses, in every Kind, a value shaped like a key or a token (`secrets(spec)`).
 - **`schemaOf(kind)`**: a Kind's JSON Schema, of the whole file, for a validator or an AI outside DNA.
 - A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).

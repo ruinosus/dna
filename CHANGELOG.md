@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.20.0 — 2026-12-05
+
+- **`WorkItem`**, a core Kind: a piece of work with a state (a ticket, a story, a task, a bug). From the keepforge plugin's
+  draft, made a core Kind with the rules it could not have alone: a link names an item of the pack (a URL or #123 is
+  outside), a `blocks` loop is refused, a duplicate is closed, and an optional `history` checks each status move and
+  that it ends at the status.
+- `@ruinosus/dna-render` 0.13.0.
+
 ## 2.19.0 — 2026-12-05
 
 - **`Method`**, a core Kind: how to make something with a tool, written so another team can do it again without asking

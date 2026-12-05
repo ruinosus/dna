@@ -12,9 +12,10 @@
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
 import { Method } from './method.mjs'
+import { WorkItem } from './workitem.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.12.0'
+export const version = '0.13.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -46,7 +47,8 @@ export const PACK_FILE = 'dna-pack.yaml'
 register('Kind', KindKind)
 register('Table', Table)
 register('Method', { apiVersion: 'github.com/ruinosus/dna/v1', ...Method })
-const builtIn = new Set(['Pack', 'Kind', 'Table', 'Method'])
+register('WorkItem', { apiVersion: 'github.com/ruinosus/dna/v1', ...WorkItem })
+const builtIn = new Set(['Pack', 'Kind', 'Table', 'Method', 'WorkItem'])
 
 /** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Fishing…) or a core one is not redeclared. */
 export function declare(text, { file } = {}) {

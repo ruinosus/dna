@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.19.0"
+  version: "2.20.0"
 ---
 
 # DNA
@@ -162,6 +162,16 @@ failed}`, `inputs`, `outputs`, `steps`, `script: {file, language, included}`, `c
 `key: {where: keychain | env | secret-store | none, name}` (its NAME, never its value), `license: {scope, confirmedBy}`,
 `pitfalls`, `verify`, `platforms`, `notIncluded`, `testedBy: {who, when}`, `version`. A method that costs money needs a
 total cap; a script that does not travel is named in `notIncluded`.
+
+## A WorkItem — a piece of work with a state
+
+`<name>.workitem.dna.yaml` (`kind: WorkItem`): a ticket, a story, a task or a bug. Where an issue tracker is the source of
+truth it stays so; the WorkItem holds what the tracker does not check. `title`, `type: ticket | story | task | bug`,
+`status: new | ready | doing | blocked | done | dropped`, `from`, `owner`, `target`, `happened`, `workaround`, `proposal`,
+`evidence`, `acceptance: [{text, met}]`, `links: [{rel: blocks | blockedBy | dup | relates, to}]`, `history: [{status, when}]`,
+`severity` 1–3, `value` and `effort` 1–5. A ticket needs evidence; a bug says what happened; ready, doing and done need a
+criterion, done needs them all met; a duplicate is dropped. In a pack: a link names an item that is there (a URL or #123
+is outside), a `blocks` loop is refused, and the history's moves are checked (new → ready → doing → done…).
 
 **No key or token in any file.** The checker refuses, in every Kind, a value shaped like one (`sk-…`, `Bearer …`, `ghp_…`,
 a private key…): name where it lives instead. A long hexadecimal id (a commit's) is not taken for one.

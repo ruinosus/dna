@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.20.0 — 2026-12-05
+
+- Core Kind `WorkItem` (`npm/dna-render/workitem.mjs`, fixture `fixtures/work`: a ticket, the story it blocks, a duplicate).
+
 ## 2.19.0 — 2026-12-05
 
 - Core Kind `Method` (`npm/dna-render/method.mjs`, fixture `fixtures/method`); `secrets()` in `check`; `schemaOf()` and
