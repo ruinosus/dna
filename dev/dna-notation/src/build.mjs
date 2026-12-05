@@ -9,6 +9,7 @@
 //   node scripts/build.mjs <data.json>… --import [--out dir] [--api github.com/<owner>/v1] [--kind Name] [--name name]
 //                                                                   any JSON into DNA: the Kind its shape declares and its data,
 //                                                                   then the round trip (export, compare: the same data?)
+//   node scripts/build.mjs --schema <Kind> [<folder>]            the Kind's JSON Schema (a folder's declared Kinds first)
 //   node scripts/build.mjs <folder | file>… --migrate                 dna migrate-names: rewrites the names DNA had before 2.13.0
 //                                                                   (Portuguese) in place — kinds, fields, values, file names; idempotent
 // A file's folder may declare Kinds (<name>.kind.dna.yaml, kind: Kind): they are read first.
@@ -19,7 +20,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
-import { check, checkPack, css, declare, diff, diffText, esc, exportDoc, exportPack, known, names, PACK_FILE, render, toDna, toMermaid, use, version } from '@ruinosus/dna-render'
+import { check, checkPack, css, declare, diff, diffText, esc, exportDoc, exportPack, known, names, PACK_FILE, render, schemaOf, toDna, toMermaid, use, version } from '@ruinosus/dna-render'
 import keepforge from '@ruinosus/keepforge-kinds'
 import { find, matrix, matrixPage, matrixText, rows } from './inventory.mjs'
 import { migrateFiles } from './migrate-files.mjs'
@@ -42,7 +43,12 @@ const roots = Object.fromEntries(args.flatMap((a, i) => (args[i - 1] === '--root
 const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)) : undefined)
 const read = (root, file) => (roots[root] && existsSync(join(roots[root], file)) ? readFileSync(join(roots[root], file), 'utf8') : undefined)
 const inventory = flag('--matrix') || query !== undefined
-const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
+const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target', '--schema'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
+// --schema <Kind> [<folder>…]: the Kind's JSON Schema (a folder's declared Kinds are read first), for a validator or an AI
+if (value('--schema') !== undefined) {
+  for (const dir of inputs.filter((p) => existsSync(p) && statSync(p).isDirectory())) for (const k of readdirSync(dir).filter((f) => f.endsWith('.kind.dna.yaml'))) declare(readFileSync(join(dir, k), 'utf8'), { file: k })
+  try { console.log(JSON.stringify(schemaOf(value('--schema')), null, 2)); process.exit(0) } catch (e) { console.error(`✗ ${e.message}`); process.exit(1) }
+}
 if (!inputs.length) {
   console.error('usage: node scripts/build.mjs <name>.<kind>.dna.yaml | <pack folder> | <data.json>… [--check | --mermaid | --export | --import | --migrate | --out <folder>]')
   process.exit(1)

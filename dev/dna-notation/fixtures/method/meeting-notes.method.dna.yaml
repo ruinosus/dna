@@ -1,0 +1,65 @@
+# Made up: how a team turns a recorded meeting into notes, so another team can do the same without asking (a Method).
+apiVersion: github.com/ruinosus/dna/v1
+kind: Method
+metadata:
+  name: meeting-notes
+spec:
+  title: Meeting notes from a recording
+  makes: a text of notes, decisions and owners
+  tool:
+    service: a speech-to-text service
+    model: a large transcription model
+  needs:
+    - an account on the service with credit
+    - a key that may call transcription
+  params:
+    language: en
+    diarize: true
+  promptTemplate: "Summarise {transcript} as decisions, owners and dates."
+  prompts:
+    worked:
+      - text: "Summarise the transcript as decisions, owners and dates."
+        result: a one-page list everyone recognised
+    failed:
+      - text: "Summarise the meeting."
+        why: a story of the meeting, not who does what
+  inputs:
+    - the recording (audio, under one hour)
+  outputs:
+    - what: the notes
+      format: markdown
+      name: <date>-<team>-notes.md
+  steps:
+    - Read the key from the Keychain item named in key, never from a file.
+    - Transcribe the recording with speakers told apart.
+    - Summarise the transcript with the prompt that worked.
+    - Send the notes to the people who were there for corrections.
+  script:
+    file: notes.py
+    language: python
+    included: false
+  cost:
+    perItem: 0.4
+    currency: usd
+    cap:
+      items: 5
+      total: 2
+  key:
+    where: keychain
+    name: transcription-api-key
+    permissions: transcription
+  license:
+    scope: own
+    confirmedBy: the team owns its recordings
+  pitfalls:
+    - what: names spelled wrong
+      fix: give the service the list of names before
+  verify:
+    - Every decision has an owner and a date.
+  platforms: [mac]
+  notIncluded:
+    - notes.py is only named, it does not travel with this method
+  testedBy:
+    who: an example, not tested
+    when: "2026-12-05"
+  version: "0.1"

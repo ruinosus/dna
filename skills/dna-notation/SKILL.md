@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.18.0"
+  version: "2.19.0"
 ---
 
 # DNA
@@ -153,6 +153,23 @@ node scripts/build.mjs <data.json>… --import --out <folder> [--api github.com/
 It infers the Kind the data's shape declares (lists with their key, maps, required fields) and writes it with the
 data, then exports the data back and compares, value by value: the round trip. Read the Kind it writes, rename what
 needs a better name, and turn ids into references.
+
+## A Method — how to make something with a tool
+
+`<name>.method.dna.yaml` (`kind: Method`, `apiVersion: github.com/ruinosus/dna/v1`): so another team can do it again
+without asking. `title`, `makes`, `tool: {service, model, route}`, `needs`, `params`, `promptTemplate`, `prompts: {worked,
+failed}`, `inputs`, `outputs`, `steps`, `script: {file, language, included}`, `cost: {perItem, currency, cap: {items, total}}`,
+`key: {where: keychain | env | secret-store | none, name}` (its NAME, never its value), `license: {scope, confirmedBy}`,
+`pitfalls`, `verify`, `platforms`, `notIncluded`, `testedBy: {who, when}`, `version`. A method that costs money needs a
+total cap; a script that does not travel is named in `notIncluded`.
+
+**No key or token in any file.** The checker refuses, in every Kind, a value shaped like one (`sk-…`, `Bearer …`, `ghp_…`,
+a private key…): name where it lives instead. A long hexadecimal id (a commit's) is not taken for one.
+
+**A Kind's JSON Schema**, for a validator or an AI outside DNA (the rules between fields stay in DNA):
+```
+node scripts/build.mjs --schema Method            # or any Kind; --schema <Kind> <folder> for a Kind the folder declares
+```
 
 ## Files written before 2.13.0
 

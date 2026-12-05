@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.19.0 — 2026-12-05
+
+- **`Method`**, a core Kind: how to make something with a tool, written so another team can do it again without asking
+  (the tool, the steps, what it costs and its cap, the key by its name, the license and who confirmed it, the pitfalls,
+  who tested it, what it does not carry). It came from the keepforge plugin's `Recipe`, made neutral; named `Method` so a
+  team's or a game's own `Recipe` (crafting) keeps its name.
+- **No key or token in any file**: the checker refuses, in every Kind, a value shaped like one (`sk-…`, `Bearer …`,
+  `ghp_…`, `AKIA…`, a private key…). A long hexadecimal id is not taken for one.
+- **A Kind's JSON Schema**: `schemaOf(kind)` and `build.mjs --schema <Kind> [<folder>]`, the whole file's schema.
+- **Fix**: `@ruinosus/dna-render` on npm did not carry `migrate.mjs` since 0.6.0, so importing it from npm failed (the
+  skills' bundles and the global script were not touched). It now ships every module, and a check holds it.
+- `@ruinosus/dna-render` 0.12.0.
+
 ## 2.18.0 — 2026-12-03
 
 - **Added.** `ref .<list>`: an id of a keyed list of the same file, checked file by file (a clip's marker is one of
