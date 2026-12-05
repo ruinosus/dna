@@ -1,0 +1,13 @@
+# Made up: a team's own item, blocked by an item another team keeps in its own folder (../../work).
+apiVersion: github.com/ruinosus/dna/v1
+kind: WorkItem
+metadata:
+  name: release-notes
+spec:
+  title: Write the release notes for the export fix
+  type: task
+  status: blocked
+  from: docs team
+  owner: docs team
+  links:
+    - {rel: blockedBy, to: export-crash}

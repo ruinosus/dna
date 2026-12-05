@@ -300,5 +300,18 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(!checkPack(edit('monthly-report.workitem.dna.yaml', '{rel: blockedBy, to: export-crash}', '{rel: blockedBy, to: "https://example.com/issues/7"}')).errors.some((e) => /no WorkItem/.test(e.msg)), 'a link outside the pack (a URL, #123) is not looked for in it')
 }
 
+// 2.21.0 — --with <folder>: another team's files, read so the pack's references find them, their errors not reported
+{
+  const mine = join(here, '../fixtures/with/mine'), work = join(here, '../fixtures/work'), theirs = join(here, '../fixtures/with/theirs')
+  const alone = run(mine, '--check')
+  ok(alone.status === 1 && /"export-crash": no WorkItem has this name/.test(alone.stdout), 'alone, a folder whose item points at another folder\'s is refused', alone.stdout)
+  const both = run(mine, '--check', '--with', work, '--with', theirs)
+  ok(both.status === 0 && /1 file \(WorkItem\)/.test(both.stdout) && /against 3 of .*\(read, not checked\)/.test(both.stdout) && !/half-written/.test(both.stdout), 'with --with, the reference finds the other folder\'s item, and that folder\'s refused file is not reported', both.stdout)
+  const own = run(theirs, '--check', '--with', work)
+  ok(own.status === 1 && /half-written.*a ticket needs evidence/.test(own.stdout), 'the folder being checked is still checked in full', own.stdout)
+  const none = run(mine, '--check', '--with', join(here, '../fixtures/nowhere'))
+  ok(none.status === 1 && /--with .*nowhere: no such folder/.test(none.stderr), 'a --with folder that is not there is said', none.stderr)
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

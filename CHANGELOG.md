@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.21.0 — 2026-12-05
+
+- **`--with <folder>`**: a pack checked with another team's folder at hand. Its files are read so the pack's references
+  find them (an item at a Game kept in another folder), and only the folder being checked is reported: a file refused
+  in the other folder is not the checker's. Asked by the keepforge Platform (a game's Mechanic files and its Game in
+  different folders).
+
 ## 2.20.0 — 2026-12-05
 
 - **`WorkItem`**, a core Kind: a piece of work with a state (a ticket, a story, a task, a bug). From the keepforge plugin's
