@@ -1,0 +1,16 @@
+# Made up: a story waiting for the ticket above.
+apiVersion: github.com/ruinosus/dna/v1
+kind: WorkItem
+metadata:
+  name: monthly-report
+spec:
+  title: The monthly report exports every team's numbers
+  type: story
+  status: blocked
+  from: the owner
+  acceptance:
+    - {text: every team's sheet is in the export, met: false}
+  links:
+    - {rel: blockedBy, to: export-crash}
+  value: 4
+  effort: 2

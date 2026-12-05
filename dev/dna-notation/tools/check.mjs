@@ -277,5 +277,28 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(pack.status === 0 && shipped.has('index.mjs') && !missing.length, `the npm package @ruinosus/dna-render carries every module it imports${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`)
 }
 
+// 2.20.0 — WorkItem: a piece of work with a state, its links across the pack and the way its status moved
+{
+  const dir = join(here, '../fixtures/work')
+  const src = readdirSync(dir).filter((f) => f.endsWith('.dna.yaml')).map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }))
+  const clean = run(dir, '--check')
+  ok(clean.status === 0 && /3 files \(WorkItem\)/.test(clean.stdout), 'three work items (a ticket being fixed, a story it blocks, a duplicate closed) check clean as a pack', clean.stdout)
+  const edit = (file, from, to) => src.map((s) => (s.file === file ? { ...s, text: s.text.replace(from, to) } : s))
+  const cases = [
+    ['a blocks loop across items', edit('monthly-report.workitem.dna.yaml', '    - {rel: blockedBy, to: export-crash}', '    - {rel: blockedBy, to: export-crash}\n    - {rel: blocks, to: export-crash}'), 'monthly-report.workitem.dna.yaml', /monthly-report blocks export-crash, and export-crash already blocks monthly-report \(a loop\)/],
+    ['a link to an item not in the pack', edit('export-spaces.workitem.dna.yaml', '{rel: dup, to: export-crash}', '{rel: dup, to: export-crash-2}'), 'export-spaces.workitem.dna.yaml', /"export-crash-2": no WorkItem has this name/],
+    ['a duplicate still open', edit('export-spaces.workitem.dna.yaml', 'status: dropped', 'status: new'), 'export-spaces.workitem.dna.yaml', /a duplicate of export-crash: its status is dropped \(or done\), not new/],
+    ['a move the history cannot make', edit('export-crash.workitem.dna.yaml', '{status: ready, when: "2026-12-02"}', '{status: done, when: "2026-12-02"}'), 'export-crash.workitem.dna.yaml', /new → done is not a move/],
+    ['a history that ends elsewhere than the status', edit('export-crash.workitem.dna.yaml', 'status: doing\n  from', 'status: blocked\n  from'), 'export-crash.workitem.dna.yaml', /the history ends at doing, but the status is blocked/],
+    ['done with a criterion not met', edit('export-crash.workitem.dna.yaml', 'status: doing\n  from', 'status: done\n  from'), 'export-crash.workitem.dna.yaml', /done, but this criterion is not met/],
+    ['a ticket with no evidence', edit('export-spaces.workitem.dna.yaml', '  evidence:\n    - the same error line as export-crash\n', ''), 'export-spaces.workitem.dna.yaml', /a ticket needs evidence/],
+  ]
+  for (const [what, s, file, want] of cases) {
+    const { errors } = checkPack(s)
+    ok(errors.some((e) => e.file === file && want.test(e.msg) && e.line > 1), `${what} is refused on its file and line`, JSON.stringify(errors))
+  }
+  ok(!checkPack(edit('monthly-report.workitem.dna.yaml', '{rel: blockedBy, to: export-crash}', '{rel: blockedBy, to: "https://example.com/issues/7"}')).errors.some((e) => /no WorkItem/.test(e.msg)), 'a link outside the pack (a URL, #123) is not looked for in it')
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

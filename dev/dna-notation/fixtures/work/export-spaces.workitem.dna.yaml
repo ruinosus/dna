@@ -1,0 +1,14 @@
+# Made up: the same problem, opened again by another team: closed as a duplicate.
+apiVersion: github.com/ruinosus/dna/v1
+kind: WorkItem
+metadata:
+  name: export-spaces
+spec:
+  title: Export fails on folders with spaces
+  type: ticket
+  status: dropped
+  from: another team
+  evidence:
+    - the same error line as export-crash
+  links:
+    - {rel: dup, to: export-crash}

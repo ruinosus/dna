@@ -1,0 +1,26 @@
+# Made up: a ticket a team opened, now being fixed.
+apiVersion: github.com/ruinosus/dna/v1
+kind: WorkItem
+metadata:
+  name: export-crash
+spec:
+  title: The export stops when a file name has a space
+  type: ticket
+  status: doing
+  from: reporting team
+  owner: platform team
+  target: the export command
+  happened: "export: file not found: /data/My Reports/q4.csv"
+  workaround: renamed the folder without the space
+  proposal: quote the path before the existence check
+  evidence:
+    - https://example.com/issues/42
+  acceptance:
+    - {text: a path with a space exports, met: false}
+  links:
+    - {rel: blocks, to: monthly-report}
+  history:
+    - {status: new, when: "2026-12-01"}
+    - {status: ready, when: "2026-12-02"}
+    - {status: doing, when: "2026-12-03", by: platform team}
+  severity: 2
