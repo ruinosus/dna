@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.20.0"
+  version: "2.21.0"
 ---
 
 # DNA
@@ -140,6 +140,11 @@ spec:
     - {file: Decision/decisions, to: decisions.json, target: json}
     - {file: Table/*, to: tables.json, target: json}
 ```
+
+**Another team's folder.** When a file points at one that lives in another folder (a team's items at a Game kept
+elsewhere), give that folder with `--with`: its files are read so the references find them, and only the folder you
+check is reported (a file refused there is its team's):
+`node scripts/build.mjs <my folder> --check --with <their folder> [--with <another>]`.
 
 `node scripts/build.mjs <folder> --export [--out <dir>]` writes each export. DNA's own target is `json`; an engine's
 target (a game engine's module format) comes in that engine's own package.

@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.21.0 — 2026-12-05
+
+- `--with <folder>` (repeatable) in `build.mjs`; fixture `fixtures/with` (an item blocked by `fixtures/work`'s, and a refused file in the other folder).
+
 ## 2.20.0 — 2026-12-05
 
 - Core Kind `WorkItem` (`npm/dna-render/workitem.mjs`, fixture `fixtures/work`: a ticket, the story it blocks, a duplicate).

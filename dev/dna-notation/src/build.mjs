@@ -42,8 +42,10 @@ const query = value('--find')
 const roots = Object.fromEntries(args.flatMap((a, i) => (args[i - 1] === '--root' && a.includes('=') ? [[a.slice(0, a.indexOf('=')), resolve(a.slice(a.indexOf('=') + 1))]] : [])))
 const exists = (root, file) => (roots[root] ? existsSync(join(roots[root], file)) : undefined)
 const read = (root, file) => (roots[root] && existsSync(join(roots[root], file)) ? readFileSync(join(roots[root], file), 'utf8') : undefined)
+const withs = args.flatMap((a, i) => (args[i - 1] === '--with' ? [a] : []))
+for (const w of withs) if (!existsSync(w) || !statSync(w).isDirectory()) { console.error(`✗ --with ${w}: no such folder`); process.exit(1) }
 const inventory = flag('--matrix') || query !== undefined
-const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target', '--schema'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
+const inputs = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--root', '--find', '--api', '--kind', '--name', '--target', '--schema', '--with'].includes(args[i - 1]) && !(args[i - 1] === '--export' && a === legacy))
 // --schema <Kind> [<folder>…]: the Kind's JSON Schema (a folder's declared Kinds are read first), for a validator or an AI
 if (value('--schema') !== undefined) {
   for (const dir of inputs.filter((p) => existsSync(p) && statSync(p).isDirectory())) for (const k of readdirSync(dir).filter((f) => f.endsWith('.kind.dna.yaml'))) declare(readFileSync(join(dir, k), 'utf8'), { file: k })
@@ -117,12 +119,16 @@ for (const input of inputs) {
     // a pack: every *.dna.yaml under it, and its dna-pack.yaml
     const paths = walk(input).filter((f) => f.endsWith('.dna.yaml') || basename(f) === PACK_FILE).sort()
     const sources = paths.map((f) => ({ file: relative(input, f) || basename(f), text: readFileSync(f, 'utf8') }))
-    const { files, errors, manifest } = checkPack(sources, { exists, read })
+    // --with <folder>: files another team owns, read so this pack's references find them; their own errors are theirs
+    const others = withs.flatMap((d) => walk(d)).filter((f) => f.endsWith('.dna.yaml') && !paths.some((p) => resolve(p) === resolve(f)))
+    const theirs = new Set(others.map((f) => relative(input, f)))
+    const all = checkPack([...sources, ...[...new Set(others)].map((f) => ({ file: relative(input, f), text: readFileSync(f, 'utf8') }))], { exists, read })
+    const files = all.files.filter((f) => !theirs.has(f.file)), errors = all.errors.filter((e) => !theirs.has(e.file)), manifest = all.manifest
     for (const e of errors) console.log(`✗ ${join(input, e.file)}:${e.line}  ${e.msg}`)
     if (errors.length) { bad++; continue }
     if (files.some((f) => f.doc.apiVersion === GAMES)) tell(`the games' Kinds (${GAMES})`)
     const count = files.filter((f) => f.kind !== 'Pack').length
-    console.log(`✓ ${input}: ${count} file${count === 1 ? '' : 's'}${manifest ? ` of the pack ${manifest.metadata.name}` : ''} (${[...new Set(files.map((f) => f.kind))].filter((k) => k !== 'Pack').join(', ')}), each checked and checked against the others`)
+    console.log(`✓ ${input}: ${count} file${count === 1 ? '' : 's'}${manifest ? ` of the pack ${manifest.metadata.name}` : ''} (${[...new Set(files.map((f) => f.kind))].filter((k) => k !== 'Pack').join(', ')}), each checked and checked against the others${others.length ? ` and against ${all.files.length - files.length} of ${withs.join(', ')} (read, not checked)` : ''}`)
     if (inventory) { everything.push(...files.map((f) => ({ ...f, file: join(input, f.file) }))); continue }
     if (flag('--check') || flag('--mermaid')) continue
     if (flag('--export')) {

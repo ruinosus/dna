@@ -1,0 +1,10 @@
+# Made up, refused on purpose: another team's item still being written (a ticket with no evidence).
+# Read with --with, it is not reported to whoever checks their own folder.
+apiVersion: github.com/ruinosus/dna/v1
+kind: WorkItem
+metadata:
+  name: half-written
+spec:
+  title: Something about the export
+  type: ticket
+  status: new
