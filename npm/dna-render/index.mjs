@@ -11,9 +11,10 @@
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
 import { defineKind, KindKind, Table } from './define.mjs'
+import { Method } from './method.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.11.0'
+export const version = '0.12.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -44,7 +45,8 @@ export const PACK_FILE = 'dna-pack.yaml'
 // a Kind declared in DNA (kind: Kind) and the generic Table: ./define.mjs
 register('Kind', KindKind)
 register('Table', Table)
-const builtIn = new Set(['Pack', 'Kind', 'Table'])
+register('Method', { apiVersion: 'github.com/ruinosus/dna/v1', ...Method })
+const builtIn = new Set(['Pack', 'Kind', 'Table', 'Method'])
 
 /** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Fishing…) or a core one is not redeclared. */
 export function declare(text, { file } = {}) {
@@ -141,6 +143,40 @@ function lineOf(yamlDoc, lc, path) {
 }
 
 /** Checks a DNA text (and, given, its file name): every error at once, each with the line to fix. */
+// what is certainly a key or a token, by its shape (a long hexadecimal is not: a git commit's id looks like one)
+const SECRET = [
+  /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}/, /\bor-v1-[A-Za-z0-9]{16,}/, /\bBearer\s+[A-Za-z0-9._~+/-]{20,}/,
+  /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bgithub_pat_[A-Za-z0-9_]{30,}/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/, /\bAKIA[0-9A-Z]{16}\b/,
+  /\bAIza[0-9A-Za-z_-]{35}\b/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bxi-api-key\s*[:=]\s*\S{8,}/i,
+]
+/** The strings of a spec that look like a key or a token: [{ path, msg }]. */
+export function secrets(v, path = []) {
+  if (typeof v === 'string') return SECRET.some((re) => re.test(v)) ? [{ path, msg: 'this looks like a key or a token: name where it lives (a Keychain item, a variable), never its value' }] : []
+  if (Array.isArray(v)) return v.flatMap((x, i) => secrets(x, [...path, i]))
+  if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => secrets(x, [...path, k]))
+  return []
+}
+
+/** A Kind's JSON Schema, of a whole file (apiVersion, kind, metadata, spec): for a validator or an AI outside DNA. The
+ * rules between fields stay in DNA's checker: a JSON Schema cannot say them. */
+export function schemaOf(kind) {
+  const def = kinds[kind]
+  if (!def) throw new Error(`no Kind ${kind} here (the Kinds: ${known().join(', ')})`)
+  return {
+    $schema: 'https://json-schema.org/draft/2020-12/schema',
+    $id: `${def.apiVersion}/${kind}`,
+    title: `${kind} (${def.apiVersion})`,
+    description: 'A DNA file. Its rules between fields are checked by DNA, not by this schema.',
+    type: 'object', additionalProperties: false, required: ['apiVersion', 'kind', 'metadata', 'spec'],
+    properties: {
+      apiVersion: { const: def.apiVersion },
+      kind: { const: kind },
+      metadata: { type: 'object', required: ['name'], properties: { name: { type: 'string', pattern: '^[a-z0-9-]+$' } } },
+      spec: def.schema,
+    },
+  }
+}
+
 export function check(text, { file } = {}) {
   const lc = new LineCounter()
   const yamlDoc = parseDocument(text, { lineCounter: lc, prettyErrors: false })
@@ -179,6 +215,8 @@ export function check(text, { file } = {}) {
     // the rules between fields run on a broken spec too (every error at once); one that trips on a shape the
     // schema already refused adds nothing
     if (def.rules) try { out.push(...def.rules(doc.spec)) } catch {}
+    // no file of any Kind holds a key or a token: it names where one lives, never its value
+    out.push(...secrets(doc.spec, ['spec']))
     for (const e of out) {
       const line = at(e.path)
       // an «unknown field» that is half a sentence: the rest of a value cut at ', ' or ': '

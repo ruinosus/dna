@@ -59,6 +59,10 @@ diff(a, b)                                         // { same, diffs } — two da
   keyed list (or a map) at a Kind's top gives its ids to refs. `{type: number, unit: deg}`: the page shows `90 deg`
   and an error says the unit; nothing is converted. `{type: enum, values: {light: …, heavy: carries the weight}}`:
   the error and the page say what each value means (`enum a|b` still holds). A list's `max` is its most items.
+- **`Method`** (2.19.0): how to make something with a tool — the tool, the steps, the cost and its cap, the key by its
+  NAME, the license and who confirmed it, the pitfalls, who tested it (`method.mjs`).
+- **No secret in any file**: `check` refuses, in every Kind, a value shaped like a key or a token (`secrets(spec)`).
+- **`schemaOf(kind)`**: a Kind's JSON Schema, of the whole file, for a validator or an AI outside DNA.
 - A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).
 - **Targets**: `registerTarget({ name, extension, serialize(data, { from, version, notes }) })`; `notes` = `{ comments, types, header, order,
   name }` from an export, for a target that can write them. The core has `json`; an

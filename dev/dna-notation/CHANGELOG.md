@@ -1,5 +1,10 @@
 # Changelog — dna-notation
 
+## 2.19.0 — 2026-12-05
+
+- Core Kind `Method` (`npm/dna-render/method.mjs`, fixture `fixtures/method`); `secrets()` in `check`; `schemaOf()` and
+  `--schema`; the package's `files` is `*.mjs` (it missed `migrate.mjs`), with a check.
+
 ## 2.18.0 — 2026-12-03
 
 - `ref .list` (same file), the ambiguous ref and the ref to another Kind's name in `checkPack`; `unit` on number and

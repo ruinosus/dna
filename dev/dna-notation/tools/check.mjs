@@ -249,5 +249,33 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(named.ok && /"header":"The flags","order":"alpha","name":"Flags"/.test(named.text), 'and its header, order and name (2.17.0)', named.text)
 }
 
+// 2.19.0 — Method (how to make something with a tool), no secret in any file, a Kind's JSON Schema, a whole package
+{
+  const file = join(here, '../fixtures/method/meeting-notes.method.dna.yaml'), text = readFileSync(file, 'utf8')
+  const r = run(file, '--check')
+  ok(r.status === 0 && /Method meeting-notes/.test(r.stdout), 'a Method checks clean (tool, steps, cost with its cap, the key by its name, the license and who confirmed it)', r.stdout)
+  const cases = [
+    ['a method that costs money with no total cap', text.replace('      total: 2\n', ''), /costs money needs a total cap/],
+    ['a script that does not travel and is not said', text.replace(/ {2}notIncluded:\n.*\n/, ''), /notes\.py does not travel: say so in notIncluded/],
+    ['a key written in a method', text.replace('permissions: transcription', 'permissions: "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz123456"'), /looks like a key or a token/],
+  ]
+  for (const [what, t, want] of cases) ok(check(t, { file: 'meeting-notes.method.dna.yaml' }).errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused on its line`, JSON.stringify(check(t, { file: 'meeting-notes.method.dna.yaml' }).errors))
+  // no Kind holds a key; a git commit's id is not one
+  const T = (cell) => `apiVersion: github.com/ruinosus/dna/v1\nkind: Table\nmetadata:\n  name: t\nspec:\n  title: T\n  columns: {id: id*, note: text}\n  rows:\n    - {id: a, note: "${cell}"}\n`
+  ok(check(T('Bearer abcdefghijklmnopqrstuvwxyz0123')).errors.some((e) => /looks like a key or a token/.test(e.msg) && e.line === 9) && check(T('ghp_abcdefghijklmnopqrstuvwxyz0123456789')).errors.length === 1, 'a token in any Kind\'s file (a Table\'s cell) is refused on its line')
+  ok(!check(T('fixed in 2a79544b1c0d9e8f7a6b5c4d3e2f1a0b9c8d7e6f')).errors.length, 'and a git commit id (a long hexadecimal) is not taken for one')
+  // a Kind's JSON Schema, from the core and the command (a declared Kind too)
+  const sch = run('--schema', 'Method')
+  const js = JSON.parse(sch.stdout || '{}')
+  ok(sch.status === 0 && js.$id === 'github.com/ruinosus/dna/v1/Method' && js.properties.kind.const === 'Method' && js.properties.spec.required.includes('cost'), 'build.mjs --schema Method prints the Kind\'s JSON Schema (the whole file: apiVersion, kind, metadata, spec)', sch.stdout.slice(0, 200) + sch.stderr)
+  const dec = run('--schema', 'Decision', join(skill, 'examples'))
+  ok(dec.status === 0 && JSON.parse(dec.stdout).properties.apiVersion.const === 'github.com/example/team/v1', 'and of a Kind a folder declares (--schema Decision <folder>)', dec.stdout.slice(0, 200) + dec.stderr)
+  // the npm package carries every module its index imports (0.6.0–0.11.0 shipped without migrate.mjs)
+  const pack = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: join(repo, 'npm/dna-render'), encoding: 'utf8' })
+  const shipped = new Set(JSON.parse(pack.stdout || '[{"files":[]}]')[0].files.map((x) => x.path))
+  const missing = [...shipped].filter((p) => p.endsWith('.mjs')).flatMap((p) => [...readFileSync(join(repo, 'npm/dna-render', p), 'utf8').matchAll(/from '\.\/([^']+)'/g)].map((m) => m[1])).filter((p) => !shipped.has(p))
+  ok(pack.status === 0 && shipped.has('index.mjs') && !missing.length, `the npm package @ruinosus/dna-render carries every module it imports${missing.length ? ` — missing: ${missing.join(', ')}` : ''}`)
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')
