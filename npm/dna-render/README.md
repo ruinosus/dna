@@ -65,6 +65,10 @@ diff(a, b)                                         // { same, diffs } — two da
   its links across the pack (a `blocks` loop refused) and its status history (each move checked) (`workitem.mjs`).
 - **`Tale`** (2.22.0): a tale told in scenes: a cast, and scenes with a background, layers, characters, lines and music, which
   the `tale` skill turns into a page and a video (`tale.mjs`). **Not a user story** (Jira, Azure DevOps).
+- **`Codex`** (2.23.0): a project book, generated: where a project keeps what it knows (a design document, an atlas, tales,
+  an inventory, decisions, a config) and what those cannot say. Every statement has a seal (`exists` needs a proof), a
+  capture says its date and version, and a source named `Kind/name` is checked in the pack; the `codex` skill makes the
+  page (`codex.mjs`). Names no engine and no game.
 - **No secret in any file**: `check` refuses, in every Kind, a value shaped like a key or a token (`secrets(spec)`).
 - **`schemaOf(kind)`**: a Kind's JSON Schema, of the whole file, for a validator or an AI outside DNA.
 - A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).

@@ -1,0 +1,13 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Mechanic
+metadata:
+  name: fog
+spec:
+  title: Evening fog
+  game: harbor
+  area: weather
+  summary: "A fog that creeps along the quay and dims the lamps it reaches."
+  where: [src/fog.lua]
+  documentOnly: true
+  coverage: none
+  status: proposed

@@ -1,0 +1,31 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Codex
+metadata:
+  name: harbor
+spec:
+  title: Harbor Lights
+  pitch: "A calm evening in a small harbor: light the lamps, one by one, before the fog comes in."
+  version: "0.3.0"
+  date: "2026-12-07"
+  sources:
+    gdd: Gdd/harbor
+    tales: [Tale/harbor-evening]
+    inventory: ./inventory
+    decisions: ./decisions
+    config: ./config.yaml
+  # the money section is not needed for this book; every other one stays, with a gap where nothing says it yet
+  hide: [money]
+  embedTales: false
+  claims:
+    - {section: vision, text: "The harbor is the character: every lamp has a name and a story.", seal: planned}
+    - {section: screens, text: "The home screen shows the lamps as dots along the quay, lit ones in gold.", seal: exists, proof: "seen on a phone, 2026-12-06, build 0.3.0"}
+  sheets:
+    - {mechanic: lighting, seal: exists, proof: "played on a phone, 2026-12-06: 12 lamps lit in 4 minutes", rule: "a lamp lights after 1.5 s of holding; 12 lamps; the fog advances 1 lamp per 20 s", control: "hold a finger on a lamp", flag: "lamps-v1, on", image: images/capture-home.png}
+    - {mechanic: fog, rule: "starts at lamp 12 and moves one lamp every 20 s (proposed)"}
+  images:
+    - {section: screens, file: images/capture-home.png, label: capture, date: "2026-12-06", version: "0.3.0", caption: "Home screen with 12 lamps"}
+    - {section: art, file: images/concept-lamp.png, label: concept, caption: "Reference for the lamp glow"}
+  next:
+    - "Name the twelve lamps"
+    - "Measure the fog speed with five players"
+    - "Record the lamp sound"

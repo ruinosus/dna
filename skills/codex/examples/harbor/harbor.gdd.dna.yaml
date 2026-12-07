@@ -1,0 +1,22 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Gdd
+metadata:
+  name: harbor
+spec:
+  title: Harbor Lights
+  pitch: "Light twelve lamps along a quay before the evening fog reaches them."
+  soul: "Slow, warm and a little lonely, like a harbor at dusk."
+  pillars:
+    - "One gesture: hold to light."
+    - "Every lamp is a small story."
+    - "No hurry that hurts: the fog is a mood, not a punishment."
+  loop:
+    - "Walk the quay"
+    - "Hold a lamp until it lights"
+    - "Read its story, and watch the fog back off"
+  systems:
+    - {id: lighting, name: Lighting, status: building}
+    - {id: fog, name: Fog, status: planned}
+    - {id: stories, name: Lamp stories, status: idea}
+  open:
+    - {question: "Does the fog ever win?", recommended: "no, it only pauses the evening"}

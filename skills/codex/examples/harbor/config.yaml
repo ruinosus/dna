@@ -1,0 +1,6 @@
+economy:
+  - {name: Lamps in the harbor, value: 12, note: "one per mooring"}
+  - {name: Hold time to light, value: "1.5 s", seal: exists, proof: "timed on a phone, 2026-12-06"}
+  - {name: Fog speed, value: "1 lamp per 20 s", note: "proposed"}
+monetization:
+  - {name: Lamp skins, value: "cosmetic only", on: false}

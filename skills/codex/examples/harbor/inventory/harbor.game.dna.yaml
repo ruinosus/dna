@@ -1,0 +1,10 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Game
+metadata:
+  name: harbor
+spec:
+  title: Harbor Lights
+  repo: example/harbor-lights
+  state: prototype
+  squad: harbor-team
+  data: [data]

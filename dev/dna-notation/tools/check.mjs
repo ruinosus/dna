@@ -337,5 +337,32 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(checkPack(edit('kind: Tale', 'kind: Story')).errors.length > 0, 'the old name, Story, is not a Kind of the core')
 }
 
+// 2.23.0 — Codex: a project book, generated (the example is the codex skill's); every statement sealed
+{
+  const dir = join(repo, 'skills/codex/examples/harbor')
+  const file = 'harbor.codex.dna.yaml'
+  const text = readFileSync(join(dir, file), 'utf8')
+  const clean = run(dir, '--check')
+  ok(clean.status === 0 && /Codex/.test(clean.stdout), "the codex skill's example checks clean as a pack (a Codex, its Gdd and its Tale)", clean.stdout)
+  const edit = (from, to) => [{ file, text: text.replace(from, to) }]
+  const cases = [
+    ['a claim without its seal', edit('seal: planned}', '}'), /seal/],
+    ['exists without a proof', edit(', proof: "seen on a phone, 2026-12-06, build 0.3.0"', ''), /`exists` says it was seen working/],
+    ['the cover hidden', edit('hide: [money]', 'hide: [cover]'), /the cover stays/],
+    ['a capture without date and version', edit('label: capture, date: "2026-12-06", version: "0.3.0"', 'label: capture'), /a capture says its date and its version/],
+    ['a claim for a hidden section', edit('{section: vision,', '{section: money,'), /which is hidden/],
+    ['a sheet picture that is not in images', edit('image: images/capture-home.png}', 'image: images/nowhere.png}'), /is not in `images`/],
+    ['a source of the wrong Kind', edit('gdd: Gdd/harbor', 'gdd: Tale/harbor-evening'), /gdd is a Gdd: "Tale\/harbor-evening" is a Tale/],
+  ]
+  for (const [what, s, want] of cases) {
+    const { errors } = checkPack(s)
+    ok(errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused on its line`, JSON.stringify(errors))
+  }
+  const gdd = { file: 'harbor.gdd.dna.yaml', text: readFileSync(join(dir, 'harbor.gdd.dna.yaml'), 'utf8') }
+  const tale = { file: 'harbor-evening.tale.dna.yaml', text: readFileSync(join(dir, 'harbor-evening.tale.dna.yaml'), 'utf8') }
+  ok(checkPack([{ file, text }, gdd, tale]).errors.filter((e) => e.file === file).length === 0, 'a Codex whose Gdd is in the pack has no error')
+  ok(checkPack([{ file, text: text.replace('gdd: Gdd/harbor', 'gdd: Gdd/nowhere') }, gdd, tale]).errors.some((e) => e.file === file && /no Gdd has this name/.test(e.msg) && e.line > 1), 'a Gdd that is not in the pack is refused on its line')
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

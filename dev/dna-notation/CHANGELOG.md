@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.23.0 — 2026-12-07
+
+- Core Kind `Codex` (`npm/dna-render/codex.mjs`; the example is the `codex` skill's `examples/harbor`), with its cases in `tools/check.mjs`.
+
 ## 2.22.0 — 2026-12-07
 
 - Core Kind `Tale` (`npm/dna-render/tale.mjs`; the example is the `tale` skill's `examples/beach`).
