@@ -15,6 +15,7 @@ const SKILLS = {
   'process-simulation': 'simulate a process and ask «what if»: queues, people, assistants and costs (.sim)',
   'solution': 'put a process together as a solution: every piece checked, one page with a tab each (.solution.yaml)',
   'dna-notation': 'check a DNA file against its Kind — every error with its line — and draw it (<name>.<kind>.dna.yaml)',
+  tale: 'tell a tale in scenes: one page you flip through, and a video on demand (<name>.tale.dna.yaml)',
 }
 let [skill, ...args] = process.argv.slice(2)
 // until 3.0.0, the games' inventory (moved to npx @ruinosus/keepforge-dna): dna find <what> <folder…>, dna matrix <folder…>

@@ -313,5 +313,29 @@ ok(readFileSync(join(skill, 'SKILL.md'), 'utf8').includes(`version: "${release}"
   ok(none.status === 1 && /--with .*nowhere: no such folder/.test(none.stderr), 'a --with folder that is not there is said', none.stderr)
 }
 
+// 2.22.0 — Tale: a tale told in scenes (the example is the tale skill's); not a user story
+{
+  const file = 'three-islands.tale.dna.yaml'
+  const dir = join(repo, 'skills/tale/examples/beach')
+  const text = readFileSync(join(dir, file), 'utf8')
+  const clean = run(dir, '--check')
+  ok(clean.status === 0 && /1 files? \(Tale\)/.test(clean.stdout), "the tale skill's example checks clean as a Tale", clean.stdout)
+  const edit = (from, to) => [{ file, text: text.replace(from, to) }]
+  const cases = [
+    ['a line by someone not in the cast', edit('by: fisher', 'by: ghost'), /"ghost" is not in the cast \(or narrator\)/],
+    ['a character not in the cast', edit('{cast: child,', '{cast: ghost,'), /"ghost" is not in the cast/],
+    ["a line outside the scene's duration", edit('at: 3.5, voice', 'at: 9, voice'), /at 9 is not inside the scene's duration \(7\)/],
+    ['a scene id twice', edit('id: lighthouse', 'id: beach'), /scene id twice: beach/],
+    ['a cast id twice', edit('id: child', 'id: fisher'), /cast id twice: fisher/],
+    ['a next that is no scene', edit('id: beach\n', 'id: beach\n      next: nowhere\n'), /"nowhere" is not a scene of this tale/],
+    ['a palette color that is no hex color', edit('"#f2e3bc", "#7fc8c2"', '"red", "#7fc8c2"'), /pattern|match|palette/i],
+  ]
+  for (const [what, s, want] of cases) {
+    const { errors } = checkPack(s)
+    ok(errors.some((e) => want.test(e.msg) && e.line > 1), `${what} is refused on its line`, JSON.stringify(errors))
+  }
+  ok(checkPack(edit('kind: Tale', 'kind: Story')).errors.length > 0, 'the old name, Story, is not a Kind of the core')
+}
+
 if (failed) { console.log(`\n✗ ${failed} check${failed > 1 ? 's' : ''} failed`); process.exit(1) }
 console.log('\n✓ dna-notation holds')

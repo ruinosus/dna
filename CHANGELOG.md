@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.22.0 — 2026-12-07
+
+- **`Tale`**, a core Kind: a tale told in scenes. A cast, and scenes with a background, layers, characters, lines and
+  music; the checker refuses an id twice, a line or a character that is not in the cast, a line outside its scene's
+  duration and a `next` that is no scene. **A Tale is not a user story** (Jira, Azure DevOps): it is a narrated tale, and
+  the name `Tale` was chosen because `Story` collides with that agile term.
+- **A tenth skill, `tale`**: turns a `<name>.tale.dna.yaml` into one offline page you flip through (arrows, touch, auto)
+  and, on demand, into a video (hyperframes with GSAP local, installed outside the repository, telemetry off); the video
+  and page tests; `atlas-to-tale.mjs` turns an Atlas into a Tale. `npx @ruinosus/dna tale <file> --out <dir>`.
+- Captions fade out in 0.8 s (they vanished in 0.4 s); the timing lives in one place (`CAPTION`) read by the page, the
+  video and the video test.
+- `@ruinosus/dna-render` 0.14.0.
+
 ## 2.21.0 — 2026-12-05
 
 - **`--with <folder>`**: a pack checked with another team's folder at hand. Its files are read so the pack's references
