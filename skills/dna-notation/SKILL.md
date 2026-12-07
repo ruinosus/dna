@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.22.0"
+  version: "2.23.0"
 ---
 
 # DNA
@@ -184,6 +184,14 @@ is outside), a `blocks` loop is refused, and the history's moves are checked (ne
 `image`) and at least two `scenes` (`id`, `title`, `background`, `alt`, `duration`, `transition: turn | fade | slide`,
 `layers`, `characters`, `lines: [{text, by, at}]`, `music`, `next`). **It is not a user story** (Jira, Azure DevOps): it
 is a narrated tale. The `tale` skill turns it into a page and a video.
+
+## A Codex: a project book, generated
+
+`<name>.codex.dna.yaml` (`kind: Codex`): a `title`, a `pitch` and `sources` that point to other files of the pack
+(`gdd: Gdd/<name>`, `atlas: Atlas/<name>`, `tales: [Tale/<name>]`, or paths; `inventory`, `decisions` and `config` are
+paths), `hide` to leave a section out, and what the sources cannot say: `claims`, `sheets`, `content`, `images`, `next`,
+`gaps`. Every statement has a `seal` (`exists`, `unseen`, `planned`, `unsourced`; `exists` needs a `proof`) and a capture
+says its date and version. The `codex` skill turns it into one page of 14 sections where a gap stays in the open.
 
 **No key or token in any file.** The checker refuses, in every Kind, a value shaped like one (`sk-…`, `Bearer …`, `ghp_…`,
 a private key…): name where it lives instead. A long hexadecimal id (a commit's) is not taken for one.

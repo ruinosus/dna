@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.23.0 — 2026-12-07
+
+- **`Codex`**, a core Kind: a project book, generated. It points to where a project keeps what it knows (a design document,
+  an atlas of its world, tales, an inventory, the minutes of decisions, a config; each a `Kind/name` of the pack, checked
+  to be there and of that Kind, or a path) and adds only what those cannot say (`claims`, `sheets`, `content`, `images`,
+  `next`, `gaps`). Every statement has a **seal** (`exists`, `unseen`, `planned`, `unsourced`); `exists` needs a `proof`,
+  a capture says its date and version, a section can be hidden (the cover cannot). The Kind names no engine and no game.
+- **An eleventh skill, `codex`**: makes the book as one offline page of 14 sections (0 to 13), light and dark, readable on a
+  phone, a coloured seal on every statement, and **a gap that names what is missing** wherever nothing says it yet. The
+  decisions come numbered (D1…), the tales are linked (or framed) from section 7, pictures are labelled capture or concept.
+  A statement without a seal is not drawn (the model, the page maker and `--audit` all refuse it). `npx @ruinosus/dna codex
+  <file> --out <dir>`; `language: pt-BR` writes the page's own words in Portuguese. Example: `examples/harbor`.
+- `@ruinosus/dna-render` 0.15.0.
+
 ## 2.22.0 — 2026-12-07
 
 - **`Tale`**, a core Kind: a tale told in scenes. A cast, and scenes with a background, layers, characters, lines and

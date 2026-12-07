@@ -1,0 +1,17 @@
+apiVersion: github.com/ruinosus/keepforge/v1
+kind: Roundtable
+metadata:
+  name: fog-pace
+spec:
+  title: How fast the fog comes
+  date: "2026-12-01"
+  decision: "How fast should the fog move, and can it ever beat the player?"
+  members: [claude, chatgpt]
+  recommendation: "One lamp every 20 seconds, and the fog only pauses the evening: it never ends the game."
+  positions:
+    - {round: 1, member: claude, summary: "One lamp per 20 s keeps the pace calm."}
+    - {round: 1, member: chatgpt, summary: "Slower on the first night, faster later."}
+  facts:
+    - {claim: "Twelve lamps can be lit in about four minutes.", verdict: unverified, source: "one test, one player"}
+  owner:
+    - {question: "Should the fog be faster on the second night?", recommended: "no, keep it calm"}

@@ -2,7 +2,7 @@
 
 <p align="center"><b>A process, written as files you can check: the way of working, the customer's journey, the incident
 drill, the «what if» simulation, the Copilot Studio agents compared and the solution that puts them together — each
-checked as it is written, and shown as one HTML file that opens offline. Ten Agent Skills for Claude.</b></p>
+checked as it is written, and shown as one HTML file that opens offline. Eleven Agent Skills for Claude.</b></p>
 
 <p align="center">
   <img src="dev/visual-explainer/gallery/images/hero.png" alt="An explainer on demand and capacity at the HR help desk, drawn in the business theme" width="760">
@@ -15,7 +15,7 @@ checked as it is written, and shown as one HTML file that opens offline. Ten Age
 
 ---
 
-## The ten skills
+## The eleven skills
 
 | Skill | Ask for | You get |
 |---|---|---|
@@ -29,6 +29,7 @@ checked as it is written, and shown as one HTML file that opens offline. Ten Age
 | [solution](dev/solution/README.md) | "put our HR self-service together as one solution" | one process seen by every skill: a `.solution.yaml` that names the way, the simulation, the journey, the drill and the agents, checks each with its skill, says which fell behind the way, and makes one page with a tab per piece — with solution accelerators to start from |
 | [dna-notation](dev/dna-notation/README.md) | "declare a Kind for our decision record" | short `<name>.<kind>.dna.yaml` files checked against their Kind (every error with its line); a team declares its own Kinds in a few lines or uses a Table; packs checked across files; any JSON imported and exported back; drawn like Mermaid and presented — the core is also a library ([@ruinosus/dna-render](npm/dna-render/README.md)) with a paste-and-see page |
 | [tale](dev/tale/README.md) | "make a picture book and a video from this story world" | a `.tale.dna.yaml` (a cast and scenes) checked and turned into one offline page you flip through and, on demand, a narrated video; an Atlas converts into a Tale. Not a user story |
+| [codex](dev/codex/README.md) | "make the book of this project from what we already have" | a `.codex.dna.yaml` that points to the design document, the atlas, the tales, the inventory and the decisions, turned into one offline page of 14 sections: a seal on every statement (exists, never seen, planned, no source yet) and a gap, in the open, wherever nothing says it yet |
 
 Claude picks the skill by what you ask. To call one by name: `/dna:visual-pitch …`.
 
@@ -50,7 +51,7 @@ Elsewhere the skills work without it.
 
 ## Install
 
-**Claude Code** — all ten at once:
+**Claude Code** — all eleven at once:
 
 ```
 /plugin marketplace add ruinosus/dna
@@ -67,7 +68,7 @@ copilot plugin marketplace add ruinosus/dna
 copilot plugin install dna@dna
 ```
 
-In Copilot the ten skills work; the mod that checks each recipe as it is written is Claude Code's alone.
+In Copilot the eleven skills work; the mod that checks each recipe as it is written is Claude Code's alone.
 
 **claude.ai** — each skill is a zip in the [latest release](https://github.com/ruinosus/dna/releases)
 (`visual-explainer.zip`, `visual-pitch.zip`, …): Settings › Capabilities › Skills › Upload, with code execution on.
@@ -143,7 +144,7 @@ de cima.
 
 ## Develop
 
-The ten skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
+The eleven skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
 
 ```
 npm install

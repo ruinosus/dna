@@ -14,9 +14,10 @@ import { defineKind, KindKind, Table } from './define.mjs'
 import { Method } from './method.mjs'
 import { WorkItem } from './workitem.mjs'
 import { Tale } from './tale.mjs'
+import { Codex } from './codex.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.14.0'
+export const version = '0.15.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -50,7 +51,8 @@ register('Table', Table)
 register('Method', { apiVersion: 'github.com/ruinosus/dna/v1', ...Method })
 register('WorkItem', { apiVersion: 'github.com/ruinosus/dna/v1', ...WorkItem })
 register('Tale', { apiVersion: 'github.com/ruinosus/dna/v1', ...Tale })
-const builtIn = new Set(['Pack', 'Kind', 'Table', 'Method', 'WorkItem', 'Tale'])
+register('Codex', { apiVersion: 'github.com/ruinosus/dna/v1', ...Codex })
+const builtIn = new Set(['Pack', 'Kind', 'Table', 'Method', 'WorkItem', 'Tale', 'Codex'])
 
 /** Registers the Kind a `kind: Kind` text declares: { kind, errors }. A pack's Kind (Fishing…) or a core one is not redeclared. */
 export function declare(text, { file } = {}) {

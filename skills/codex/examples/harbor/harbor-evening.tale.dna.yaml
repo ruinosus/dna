@@ -1,0 +1,28 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Tale
+metadata:
+  name: harbor-evening
+spec:
+  title: A Harbor Evening
+  pitch: "The keeper walks the quay and lights the lamps before the fog."
+  cast:
+    - {id: keeper, name: Keeper, image: images/keeper.png}
+  scenes:
+    - id: dock
+      title: The Quay
+      background: images/dock.png
+      duration: 6
+      alt: "A wooden quay at dusk."
+      lines:
+        - {text: "The evening starts on the quay.", by: narrator, at: 0.5}
+        - {text: "Twelve lamps, and the fog is late.", by: keeper, at: 3}
+      characters:
+        - {cast: keeper, at: {x: 0.3, y: 0.7}, size: 0.18, animate: bob, enter: left}
+    - id: sea
+      title: The Sea
+      background: images/sea.png
+      duration: 6
+      transition: fade
+      alt: "A calm sea under a pale sky."
+      lines:
+        - {text: "Out on the water, the fog waits.", by: narrator, at: 0.5}
