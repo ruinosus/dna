@@ -1,0 +1,57 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: Tale
+metadata:
+  name: three-islands
+spec:
+  title: Three Islands
+  pitch: "A short trip through three islands: the beach, the lighthouse and the workshop."
+  style:
+    look: "Cut and folded paper pop-up book, warm sunlight, thick dark brown outline."
+    palette: ["#f2e3bc", "#7fc8c2", "#2a7f86", "#e9a23b", "#c75b39", "#3f6b3a"]
+  cast:
+    - {id: fisher, name: Fisher, image: images/cast-pescador.png}
+    - {id: child, name: Child, image: images/cast-crianca.png}
+    - {id: keeper, name: Lighthouse keeper, image: images/cast-vigia.png}
+    - {id: boatwright, name: Boatwright, image: images/cast-mestre-de-barco.png}
+  scenes:
+    - id: beach
+      title: The Camp Beach
+      background: images/starter-isle-plate.jpg
+      duration: 7
+      transition: turn
+      music: audio/tom-musica.wav
+      alt: "A pale sand beach seen from above, with a pier and tents."
+      layers:
+        - {image: images/starter-isle-pier.png, at: {x: 0.72, y: 0.55}, size: 0.3, animate: sway, delay: 0.4}
+      lines:
+        - {text: "It all starts on the beach. The campfire is already lit.", by: narrator, at: 0.5}
+        - {text: "The pier waits for whoever wants to cast a line.", by: fisher, at: 3.5, voice: audio/tom-voz.wav}
+      characters:
+        - {cast: fisher, at: {x: 0.2, y: 0.7}, size: 0.22, animate: bob, enter: left}
+        - {cast: child, at: {x: 0.45, y: 0.78}, size: 0.18, animate: bob, enter: bottom}
+    - id: lighthouse
+      title: Pine Hill
+      background: images/pine-isle-plate.jpg
+      duration: 7
+      transition: turn
+      alt: "A green hill of pines with a lighthouse."
+      layers:
+        - {image: images/pine-isle-lighthouse.png, at: {x: 0.75, y: 0.5}, size: 0.28, animate: rise, delay: 0.3}
+      lines:
+        - {text: "At the top of the hill, the lighthouse watches the sea.", by: narrator, at: 0.5}
+        - {text: "Break the stones and I will build the stairs.", by: keeper, at: 3.5}
+      characters:
+        - {cast: keeper, at: {x: 0.3, y: 0.75}, size: 0.22, animate: bob, enter: right}
+    - id: workshop
+      title: Ember
+      background: images/ember-isle-plate.jpg
+      duration: 8
+      transition: fade
+      alt: "A black stone island with embers and a workshop at the water's edge."
+      layers:
+        - {image: images/ember-isle-workshop.png, at: {x: 0.3, y: 0.5}, size: 0.32, animate: rise, delay: 0.3}
+      lines:
+        - {text: "On Ember the ground is black and hot.", by: narrator, at: 0.5}
+        - {text: "Bring iron and the boat gets a new part.", by: boatwright, at: 3.5}
+      characters:
+        - {cast: boatwright, at: {x: 0.65, y: 0.75}, size: 0.22, animate: bob, enter: bottom}

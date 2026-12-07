@@ -4,7 +4,7 @@ description: Write short, checkable files in DNA, a typed notation where every f
 license: MIT
 compatibility: Needs code execution and Node.js 18 or later for the checker and the page; nothing to install. Writing the file alone needs neither.
 metadata:
-  version: "2.21.0"
+  version: "2.22.0"
 ---
 
 # DNA
@@ -177,6 +177,13 @@ truth it stays so; the WorkItem holds what the tracker does not check. `title`, 
 `severity` 1–3, `value` and `effort` 1–5. A ticket needs evidence; a bug says what happened; ready, doing and done need a
 criterion, done needs them all met; a duplicate is dropped. In a pack: a link names an item that is there (a URL or #123
 is outside), a `blocks` loop is refused, and the history's moves are checked (new → ready → doing → done…).
+
+## A Tale: a tale told in scenes
+
+`<name>.tale.dna.yaml` (`kind: Tale`): a `title`, a `pitch`, a `style` (`look`, `palette`, `avoid`), a `cast` (`id`, `name`,
+`image`) and at least two `scenes` (`id`, `title`, `background`, `alt`, `duration`, `transition: turn | fade | slide`,
+`layers`, `characters`, `lines: [{text, by, at}]`, `music`, `next`). **It is not a user story** (Jira, Azure DevOps): it
+is a narrated tale. The `tale` skill turns it into a page and a video.
 
 **No key or token in any file.** The checker refuses, in every Kind, a value shaped like one (`sk-…`, `Bearer …`, `ghp_…`,
 a private key…): name where it lives instead. A long hexadecimal id (a commit's) is not taken for one.

@@ -63,6 +63,8 @@ diff(a, b)                                         // { same, diffs } — two da
   NAME, the license and who confirmed it, the pitfalls, who tested it (`method.mjs`).
 - **`WorkItem`** (2.20.0): a piece of work with a state — a ticket, a story, a task, a bug — with its acceptance criteria,
   its links across the pack (a `blocks` loop refused) and its status history (each move checked) (`workitem.mjs`).
+- **`Tale`** (2.22.0): a tale told in scenes: a cast, and scenes with a background, layers, characters, lines and music, which
+  the `tale` skill turns into a page and a video (`tale.mjs`). **Not a user story** (Jira, Azure DevOps).
 - **No secret in any file**: `check` refuses, in every Kind, a value shaped like a key or a token (`secrets(spec)`).
 - **`schemaOf(kind)`**: a Kind's JSON Schema, of the whole file, for a validator or an AI outside DNA.
 - A Kind of several words names its files with a hyphen between them (`RiskReview` → `q4.risk-review.dna.yaml`).

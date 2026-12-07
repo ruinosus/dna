@@ -1,5 +1,9 @@
 # Changelog — dna-notation
 
+## 2.22.0 — 2026-12-07
+
+- Core Kind `Tale` (`npm/dna-render/tale.mjs`; the example is the `tale` skill's `examples/beach`).
+
 ## 2.21.0 — 2026-12-05
 
 - `--with <folder>` (repeatable) in `build.mjs`; fixture `fixtures/with` (an item blocked by `fixtures/work`'s, and a refused file in the other folder).
