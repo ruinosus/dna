@@ -4,7 +4,7 @@ description: Turns a TEXT (and, only if the owner allows, local photos) into a w
 license: MIT
 compatibility: Node.js 18 or later; nothing to install. The azure and tripo providers read their keys from the macOS Keychain; reducing pictures uses macOS sips. The page and the video come from the tale skill next to this one. Rendering views of a 3D model needs Blender.
 metadata:
-  version: "2.24.1"
+  version: "2.24.2"
 ---
 
 # Tale studio: from a text to a picture book
@@ -97,7 +97,8 @@ step: `references/providers.md`.
 ## The video
 
 `assemble --video` (or `--render`) uses the tale skill's hyperframes path. Composition rules for good motion, taken as
-notes from the hyperframes guide: `references/video-practices.md`. Add music and voices to the Tale by hand (this skill
+notes from the hyperframes guide: `references/video-practices.md`. Practices read from other open-source projects (licence, commit and what each gives, GPL ones as ideas only):
+`references/sources/README.md`. Add music and voices to the Tale by hand (this skill
 does not make audio).
 
 ## Check

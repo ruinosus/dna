@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.24.2 — 2026-12-07
+
+- **`tale-studio`: source notes.** `references/sources/` holds one short note per open-source project read locally for the
+  pipeline (FFmpeg, hyperframes, lottie-web, rough, three.js, line-art-animation, video-use, scarlet, openscreen, sakuga-vfx,
+  taste-skill, rust-blender-mcp, Remotion, sculta, mcp-for-blender): licence read from the project, commit and version, the
+  practices worth keeping in our own words with a pointer to the source file, pitfalls, and whether tale-studio uses it. GPL
+  sources and Remotion are **ideas only**; text addressed to agents in those projects is recorded as data, not followed. An index
+  (`README.md`) is linked from the skill. No code was copied and nothing is installed.
+
 ## 2.24.1 — 2026-12-07
 
 - **`tale-studio`: no more halo around a cut-out.** A piece generated with a transparent background (the edit mode) came
