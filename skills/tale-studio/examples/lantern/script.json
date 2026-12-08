@@ -1,0 +1,57 @@
+{
+  "title": "The Lantern Shore",
+  "pitch": "A keeper and a fox cub bring the light back to a tower on the shore.",
+  "scenes": [
+    {
+      "id": "dusk",
+      "title": "Dusk",
+      "text": "The sun sets and the tower on the shore is dark.",
+      "duration": 7,
+      "location": "shore",
+      "background": "the shore at dusk, calm sea, the tower dark against an orange sky",
+      "alt": "A rocky shore at dusk with a dark white tower.",
+      "characters": ["keeper"],
+      "pieces": [
+        { "id": "keeper-walks", "character": "keeper", "prompt": "walking to the left with a small lantern, looking up", "at": { "x": 0.3, "y": 0.62 }, "size": 0.3, "animate": "bob", "delay": 0.4 }
+      ],
+      "lines": [
+        { "by": "narrator", "text": "At dusk the tower on the shore was dark.", "at": 0.5 },
+        { "by": "keeper", "text": "Someone has to light it.", "at": 3.5 }
+      ]
+    },
+    {
+      "id": "climb",
+      "title": "The Climb",
+      "text": "A fox cub follows the keeper up the stairs.",
+      "duration": 7,
+      "location": "tower",
+      "background": "the inside of a round stone tower, spiral stairs going up, a small window",
+      "alt": "Spiral stairs inside a round stone tower.",
+      "characters": ["keeper", "cub"],
+      "pieces": [
+        { "id": "keeper-climbs", "character": "keeper", "prompt": "climbing stairs, one hand on the rail", "at": { "x": 0.35, "y": 0.6 }, "size": 0.28, "animate": "sway", "delay": 0.3 },
+        { "id": "cub-follows", "character": "cub", "prompt": "following one step behind, tail up", "at": { "x": 0.6, "y": 0.72 }, "size": 0.2, "animate": "bob", "delay": 0.8 }
+      ],
+      "lines": [
+        { "by": "narrator", "text": "A fox cub followed, one step behind.", "at": 0.5 }
+      ]
+    },
+    {
+      "id": "light",
+      "title": "The Light",
+      "text": "The lamp shines over the sea.",
+      "duration": 8,
+      "location": "shore",
+      "background": "the top of the tower at night, a big lamp shining a beam over the dark sea",
+      "alt": "A lamp at the top of the tower sends a beam over the sea at night.",
+      "characters": ["keeper", "cub"],
+      "pieces": [
+        { "id": "both", "character": "cub", "prompt": "sitting and looking at the beam of light", "at": { "x": 0.7, "y": 0.7 }, "size": 0.2, "animate": "pulse", "delay": 0.5 }
+      ],
+      "lines": [
+        { "by": "narrator", "text": "That night the light reached every boat.", "at": 0.5 },
+        { "by": "cub", "text": "Look, it works!", "at": 4 }
+      ]
+    }
+  ]
+}

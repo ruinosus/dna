@@ -4,7 +4,7 @@ description: Generates a project book (a "bible") as one offline page from what 
 license: MIT
 compatibility: Needs Node.js 18 or later and nothing to install. A tale on the page needs the tale skill next to this one; pictures above 300 KB are shrunk with macOS sips when it is there.
 metadata:
-  version: "2.23.0"
+  version: "2.24.0"
 ---
 
 # Codex: the project book, generated

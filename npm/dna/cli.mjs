@@ -16,6 +16,7 @@ const SKILLS = {
   'solution': 'put a process together as a solution: every piece checked, one page with a tab each (.solution.yaml)',
   'dna-notation': 'check a DNA file against its Kind — every error with its line — and draw it (<name>.<kind>.dna.yaml)',
   tale: 'tell a tale in scenes: one page you flip through, and a video on demand (<name>.tale.dna.yaml)',
+  'tale-studio': 'make a picture book from a text: scenes, character sheets, generated pictures, two stops for the owner, a plan and a ceiling before any spend (a project folder)',
   codex: 'a project book, generated from what the project has: one page, a seal on every statement, gaps in the open (<name>.codex.dna.yaml)',
 }
 let [skill, ...args] = process.argv.slice(2)

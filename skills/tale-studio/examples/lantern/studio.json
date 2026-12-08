@@ -1,0 +1,8 @@
+{
+  "name": "lantern-shore",
+  "provider": "fake",
+  "quality": "medium",
+  "draftQuality": "low",
+  "drafts": 2,
+  "rework": 0.3
+}
