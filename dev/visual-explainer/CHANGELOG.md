@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.25.0 — 2026-12-08
+
+The player's studio look and the `?embed` mode: see the repository CHANGELOG, 2.25.0.
+
 ## Unreleased (DNA 2.5.0)
 
 - The PNG, SVG, GIF and WebM downloads work when the explainer is embedded: inside an iframe the file goes to the

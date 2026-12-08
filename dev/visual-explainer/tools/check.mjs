@@ -46,6 +46,27 @@ checkOneVersion(expect, {
   expect(f.status === 0, 'format.ts: the line of a path, a syntax error, another format', f.stdout + f.stderr)
 }
 
+// 2.25.0: the player page holds the styles and the little head script of tools/player verbatim (so `npm run assets` gives the same
+// page), visual-pitch has the same page, nothing in the styles reaches the network, and a reduced-motion rule is there.
+{
+  const src = join(here, 'player')
+  const page = readFileSync(join(skill, 'assets/player.html'), 'utf8')
+  const css = readFileSync(join(src, 'page.css'), 'utf8') + '\n' + readFileSync(join(src, 'player.css'), 'utf8')
+  expect(page.includes(`<style id="chalk-css">${css}</style>`), 'player.html carries tools/player/page.css and player.css as they are')
+  expect(page === readFileSync(join(repo, 'skills/visual-pitch/assets/player.html'), 'utf8'), "visual-pitch's player.html is this one")
+  const bare = css.replace(/url\("data:image\/svg\+xml,[^"]*"\)/g, '')
+  expect(!/url\(|@import|https?:\/\//.test(bare), 'the styles reach nothing outside the page (no CDN, no import)')
+  expect(/@media \(prefers-reduced-motion: reduce\)[^}]*transition: none/.test(css) && /@media \(prefers-color-scheme: dark\)/.test(css) && /html\.embed/.test(css), 'styles: reduced motion, dark scheme and embed are there')
+  // the head script: ?embed or #embed, and scheme=dark|light, become classes on <html> before the first paint
+  const headScript = readFileSync(join(src, 'template.html'), 'utf8').match(/<script>(\(function.*?)<\/script>/s)?.[1] ?? ''
+  const classesFor = (search, hash) => {
+    const set = new Set()
+    new Function('location', 'document', 'URLSearchParams', headScript)({ search, hash }, { documentElement: { classList: { add: (c) => set.add(c) } } }, URLSearchParams)
+    return [...set].sort().join(' ')
+  }
+  expect(page.includes(headScript) && classesFor('?embed', '') === 'embed' && classesFor('', '#embed&scheme=dark') === 'dark embed' && classesFor('?scheme=light', '') === 'light' && classesFor('?scheme=x', '#still') === '' && classesFor('', '') === '', 'head script: ?embed / #embed and scheme=dark|light become classes; nothing else does')
+}
+
 const examples = join(skill, 'references/examples')
 for (const f of readdirSync(examples)) {
   const r = run(join(examples, f), [join(dir, f.replace('.json', '.html'))])
@@ -370,6 +391,21 @@ setTimeout(() => {
       out.lang = document.documentElement.lang
       out.present = document.querySelector('[data-part="present"]').textContent`)}</body>`))
     expect(w?.lang === 'pt-BR' && /Apresentar/.test(w.present), 'a pt-BR recipe speaks pt-BR on screen in an English browser', JSON.stringify(w))
+    // 2.25.0: embedded (class "embed" on <html>, what ?embed sets): no title block, no downloads, no present button; the paper,
+    // the chapters and Next stay. Dark (class "dark"): the page and the cards go dark, the paper stays a lit sheet.
+    run(jar, ['--no-review', '--out', join(dir, 'look.html')])
+    const lookHtml = readFileSync(join(dir, 'look.html'), 'utf8')
+    const probeLook = (cls) => pageProbe(lookHtml.replace('<html lang="en">', `<html lang="en" class="${cls}">`).replace('</body>', `${probeScript(`
+      await new Promise((ok) => setTimeout(ok, 800))
+      const shown = (s) => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0 }
+      const bg = (s) => getComputedStyle(document.querySelector(s)).backgroundColor
+      out.head = shown('.head'); out.downloads = shown('.downloads'); out.present = shown('[data-part="present"]')
+      out.paper = shown('.paper'); out.chapters = shown('.chapters'); out.next = shown('[data-part="next"]')
+      out.body = bg('body'); out.bar = bg('.bar'); out.paperBg = bg('.paper'); out.wide = document.documentElement.scrollWidth <= innerWidth`)}</body>`))
+    const em = await probeLook('embed')
+    expect(em && !em.head && !em.downloads && !em.present && em.paper && em.chapters && em.next && em.body === 'rgba(0, 0, 0, 0)' && em.wide, 'embed: no title block, downloads or present button; paper, chapters and Next stay; transparent page', JSON.stringify(em))
+    const dk = await probeLook('dark')
+    expect(dk && dk.head && dk.body === 'rgb(14, 19, 25)' && dk.bar === 'rgb(23, 30, 39)' && dk.paperBg !== 'rgb(23, 30, 39)', 'dark: the page and the cards are dark, the paper stays a sheet', JSON.stringify(dk))
     expect(r?.presenting && r.first === '1 / 3 · O gancho' && r.last === '3 / 3 · A ideia' && r.back === '2 / 3 · Desmontar', '--present: opens presenting; PageDown and PageUp move a chapter', JSON.stringify(r))
   }
 }

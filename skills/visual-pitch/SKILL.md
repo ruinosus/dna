@@ -4,7 +4,7 @@ description: Explains anything by drawing it for a meeting — a pitch, an archi
 license: MIT
 compatibility: Best with code execution and Node.js 18 or later (Chrome, Chromium or Edge, when installed, lets the script check the drawing first).
 metadata:
-  version: "2.24.2"
+  version: "2.25.0"
 ---
 
 # visual-pitch: explain anything by drawing it
@@ -136,6 +136,11 @@ Then offer the PowerPoint in one line. When asked, build again with `--pptx` (a 
 notes, and `--settings a,b` adds a sequence per setting (the contact sheet's names). In claude.ai, for the Slides type:
 `--slides <folder>` writes `NN.png`, `NN.gif` and `notes.json` — make the deck from them, a slide per chapter, its
 notes as the speaker notes.
+
+**Inside another page** (a game's Bible, a wiki; 2.25.0): open the same file with `?embed` (or `#embed`) on its address in an
+iframe — no title block, downloads, present or voice buttons, a transparent page; the chapters, the drawing, Back / Next and
+the caption stay. `&scheme=dark` or `&scheme=light` forces the page's colours (it follows the system otherwise); a host that
+writes the page itself (`srcdoc`) puts `class="embed"` on `<html>`. The recipe does not change.
 
 ## Never
 
