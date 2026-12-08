@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **The drawing engine's source is in the repository** (`dev/drawing-engine`, its recipe guide in `dev/drawing-engine-guide`).
+  `npm run assets -w dev/visual-explainer/tools` now works from a clean clone and gives the committed `player.html`,
+  `contract.mjs`, `mermaid.mjs`, references and examples byte for byte; `tools/sources.json` is optional (it points the
+  build at another copy). Nothing the plugin ships changes, so the version stays.
+
 ## 2.25.0 — 2026-12-08
 
 - **The chalk-talk player (`visual-explainer`, `visual-pitch`) looks like a studio's.** A softer palette and a stronger type
