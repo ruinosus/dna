@@ -4,7 +4,7 @@ description: Turns a TEXT (and, only if the owner allows, local photos) into a w
 license: MIT
 compatibility: Node.js 18 or later; nothing to install. The azure and tripo providers read their keys from the macOS Keychain; reducing pictures uses macOS sips. The page and the video come from the tale skill next to this one. Rendering views of a 3D model needs Blender.
 metadata:
-  version: "2.24.1"
+  version: "2.24.2"
 ---
 
 # Tale studio: from a text to a picture book
@@ -34,7 +34,7 @@ All commands: `node scripts/build.mjs <command> <project> ...` (or `npx @ruinosu
 | | **STOP 2**: the owner sees the sheets page and approves | owner | `approve <p> characters --owner-said "..."` |
 | 4 | **Backgrounds**: one per scene, 1536x1024, no people | script | `generate --stage backgrounds` |
 | 5 | **Pieces**: a cut-out per piece, the sheet passed as the reference | script | `generate --stage pieces` |
-| 6 | **Assemble**: reduce (background 960 px JPEG, piece 360 px PNG), check the alpha, write the Tale, the page, optionally the video | script | `assemble <p> [--video] [--render]` |
+| 6 | **Assemble**: reduce (background 960 px JPEG, piece 360 px PNG), check the alpha, **clean the halo of each cut-out**, write the Tale, the page, optionally the video | script | `assemble <p> [--video] [--render]` |
 
 Start: `init <dir> --title "..." --style "one line"`; the example is `examples/lantern`, and
 `node scripts/build.mjs demo --out <dir>` runs the whole thing with the free `fake` provider.
@@ -78,6 +78,10 @@ step: `references/providers.md`.
 - **No text inside a picture** (every prompt forbids it): speech goes in the Tale's balloons.
 - A cut-out must have a real **alpha channel**, a clear border and some clear area; a drawn checkerboard or a painted
   backdrop is found and named (`generate --redo piece:<scene>:<piece>`).
+- A transparent edit often leaks a **halo** (a dark or orange glow of faint, semitransparent pixels around the outline,
+  ugly on a light or coloured page). `assemble` cleans every cut-out before reducing it: the faint alpha tail goes to
+  clear, the rim is taken in by 1 px and softened, and the rim's colour is repainted from the figure's own inner colours;
+  the inside of the figure is untouched and the project's file is left as it was made.
 - Pages stay light: backgrounds 960 px JPEG, pieces and cast 360 px PNG.
 
 ## Privacy

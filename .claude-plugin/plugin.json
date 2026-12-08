@@ -1,6 +1,6 @@
 {
   "name": "dna",
-  "version": "2.24.1",
+  "version": "2.24.2",
   "description": "Twelve skills for showing an idea to people: explain it by drawing (visual-explainer), present it (visual-pitch), rehearse an incident (incident-drill), map a team's way of working (way-of-working) and a customer journey (service-blueprint), compare Copilot Studio agents (agent-review), simulate a process to ask «what if» (process-simulation), put the whole process together as one solution (solution), write short checkable files in DNA notation that are drawn like Mermaid (dna-notation), tell a tale in scenes as a page and a video (tale), generate a project book with a seal on every statement (codex), and make a whole picture book from a text, generated under a plan, a ceiling and a privacy filter (tale-studio) — with a mod that checks each recipe as Claude writes it.",
   "author": {
     "name": "ruinosus"

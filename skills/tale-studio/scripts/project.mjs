@@ -2,12 +2,12 @@
 //   studio.json  settings            script.json  the scenes (STOP 1)          bible.json  style line, characters, places
 //   state.json   approvals, picks, what was made, what the deployment accepts    prompts.jsonl  every prompt that left (or would)
 //   sheets/ backgrounds/ pieces/ models/ renders/   the pictures                  out/  the Tale, the reduced images, the page
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { alphaReport, readPng } from './png.mjs'
+import { alphaReport, cleanEdge, readPng } from './png.mjs'
 import { SIZES, provider } from './providers.mjs'
 import { loadAllow, loadDeny, privacyProblems, redact } from './safety.mjs'
 import { tripo } from './tripo.mjs'
@@ -240,9 +240,14 @@ export function assemble(c, { out, video = false, render = false, bg = 960, piec
   const warn = (m) => log('warning: ' + m), file = (rel) => join(c.dir, rel)
   const need = (rel) => { if (!existsSync(file(rel))) problems.push(`missing ${rel}`); return existsSync(file(rel)) }
   const cutout = (rel, label) => { if (!need(rel)) return false; const a = alphaReport(readFileSync(file(rel))); if (!a.ok) problems.push(`${label}: ${a.why} (redo it: generate --redo ${label})`); return a.ok }
+  // a cut-out loses its dark or glowing fringe before it is reduced (the project's own file is left as it was made)
+  const shrinkClean = (rel, dstBase, w) => {
+    const tmp = dstBase + '.clean.png'; writeFileSync(tmp, cleanEdge(readFileSync(file(rel))))
+    try { return shrink(tmp, dstBase, w, false, warn) } finally { rmSync(tmp, { force: true }) }
+  }
   const cast = (c.bible.characters ?? []).map((ch) => {
     const rel = `sheets/${ch.id}.png`
-    if (cutout(rel, `sheet:${ch.id}`)) return { ch, image: `images/${basename(shrink(file(rel), join(img, `cast-${ch.id}`), piece, false, warn))}` }
+    if (cutout(rel, `sheet:${ch.id}`)) return { ch, image: `images/${basename(shrinkClean(rel, join(img, `cast-${ch.id}`), piece))}` }
     return { ch }
   })
   const scenes = c.script.scenes.map((s) => {
@@ -251,7 +256,7 @@ export function assemble(c, { out, video = false, render = false, bg = 960, piec
     const layers = (s.pieces ?? []).map((p) => {
       const rel = p.render ? `renders/${p.render.replace(':', '-')}.png` : `pieces/${s.id}-${p.id}.png`
       if (!cutout(rel, p.render ? rel : `piece:${s.id}:${p.id}`)) return null
-      return { p, image: `images/${basename(shrink(file(rel), join(img, `p-${s.id}-${p.id}`), piece, false, warn))}` }
+      return { p, image: `images/${basename(shrinkClean(rel, join(img, `p-${s.id}-${p.id}`), piece))}` }
     }).filter(Boolean)
     return { s, background, layers }
   })

@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url'
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const skill = join(repo, 'skills/tale-studio')
 const build = join(skill, 'scripts/build.mjs')
-const { encodePng } = await import(join(skill, 'scripts/png.mjs'))
+const { encodePng, readPng, cleanEdge, haloScore } = await import(join(skill, 'scripts/png.mjs'))
 const { provider } = await import(join(skill, 'scripts/providers.mjs'))
 const release = JSON.parse(readFileSync(join(repo, '.claude-plugin/plugin.json'), 'utf8')).version
 let failed = 0
@@ -225,6 +225,31 @@ const treeHas = (d, s) => readdirSync(d, { recursive: true }).map((f) => join(d,
   r = track(await cli(['render', d], { ...env, PATH: `${bin}:/usr/bin:/bin` }))
   ok(r.status === 1 && /Blender is not in the PATH/.test(r.text), 'render: without Blender it says how to do it by the Blender MCP')
   ok(!seen.some((t) => t.includes(TRIPO)) && !treeHas(d, TRIPO), 'the Tripo key never appears in any output or file')
+}
+{
+  // the halo: a cut-out with a dark-and-orange glow around its outline (the defect seen on a real transparent edit)
+  const N = 160, px = Buffer.alloc(N * N * 4), inside = (x, y) => Math.hypot(x - 80, y - 80)
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const r = inside(x, y), i = (y * N + x) * 4
+    if (r <= 50) { px.set([60, 140, 150, 252], i); if (r > 47) px.set([85, 45, 5, 252], i) } // body, with its own brown outline
+    else if (r <= 52) px.set([30, 8, 0, Math.round(200 - (r - 50) * 90)], i) // dark semitransparent rim
+    else if (r <= 60) px.set([235, 120, 20, Math.round(36 - (r - 52) * 4)], i) // faint orange glow
+  }
+  const before = encodePng(N, N, px), after = cleanEdge(before)
+  const hb = haloScore(before), ha = haloScore(after), LIMIT = 1
+  ok(hb > LIMIT * 3, `halo: the sample leaks stray ink before the cleaning (${hb.toFixed(2)} > ${LIMIT * 3})`)
+  ok(ha < LIMIT, `halo: ... and almost none after (${ha.toFixed(2)} < ${LIMIT})`)
+  const a = readPng(before).rgba(), b = readPng(after).rgba()
+  let core = 0, same = 0, faintBefore = 0, faintAfter = 0
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4
+    if (inside(x, y) <= 44) { core++; if (a.compare(b, i, i + 4, i, i + 4) === 0) same++ }
+    if (a[i + 3] > 0 && a[i + 3] < 40) faintBefore++
+    if (b[i + 3] > 0 && b[i + 3] < 40) faintAfter++
+  }
+  ok(core > 5000 && same === core, `halo: the inside of the figure is not changed (${same} of ${core} pixels identical)`)
+  ok(faintAfter < faintBefore / 4, `halo: the faint tail of the alpha is gone (${faintBefore} -> ${faintAfter} pixels)`)
+  ok(cleanEdge(encodePng(4, 4, Buffer.alloc(64, 7))) !== null && readPng(cleanEdge(before)).w === N, 'halo: the cleaning keeps the size and runs twice without trouble')
 }
 server.close()
 ok(true, `the pipeline never called a real service (${calls.length} requests, all to 127.0.0.1)`)
