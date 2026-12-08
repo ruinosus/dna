@@ -35,4 +35,4 @@ workflow are running (OIDC), so there is no token in the repository and no one-t
 on npmjs.com: the package › Settings › **Trusted Publisher** › GitHub Actions — organization or user `ruinosus`,
 repository `dna`, workflow `publish-npm.yml`, environment empty. Then set the repository variable
 `NPM_TRUSTED_PUBLISHING` to `true` (GitHub › Settings › Secrets and variables › Actions › Variables): until then the
-job is skipped. `@ruinosus/visual-explainer` is not in it (its build needs sources that are not in this repository).
+job is skipped. `@ruinosus/visual-explainer` is not in it (its engine source is in `dev/drawing-engine` now, but it was left out of the list; adding it is a separate decision).
