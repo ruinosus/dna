@@ -2,7 +2,7 @@
 
 <p align="center"><b>A process, written as files you can check: the way of working, the customer's journey, the incident
 drill, the «what if» simulation, the Copilot Studio agents compared and the solution that puts them together — each
-checked as it is written, and shown as one HTML file that opens offline. Eleven Agent Skills for Claude.</b></p>
+checked as it is written, and shown as one HTML file that opens offline. Twelve Agent Skills for Claude.</b></p>
 
 <p align="center">
   <img src="dev/visual-explainer/gallery/images/hero.png" alt="An explainer on demand and capacity at the HR help desk, drawn in the business theme" width="760">
@@ -15,7 +15,7 @@ checked as it is written, and shown as one HTML file that opens offline. Eleven 
 
 ---
 
-## The eleven skills
+## The twelve skills
 
 | Skill | Ask for | You get |
 |---|---|---|
@@ -30,6 +30,7 @@ checked as it is written, and shown as one HTML file that opens offline. Eleven 
 | [dna-notation](dev/dna-notation/README.md) | "declare a Kind for our decision record" | short `<name>.<kind>.dna.yaml` files checked against their Kind (every error with its line); a team declares its own Kinds in a few lines or uses a Table; packs checked across files; any JSON imported and exported back; drawn like Mermaid and presented — the core is also a library ([@ruinosus/dna-render](npm/dna-render/README.md)) with a paste-and-see page |
 | [tale](dev/tale/README.md) | "make a picture book and a video from this story world" | a `.tale.dna.yaml` (a cast and scenes) checked and turned into one offline page you flip through and, on demand, a narrated video; an Atlas converts into a Tale. Not a user story |
 | [codex](dev/codex/README.md) | "make the book of this project from what we already have" | a `.codex.dna.yaml` that points to the design document, the atlas, the tales, the inventory and the decisions, turned into one offline page of 14 sections: a seal on every statement (exists, never seen, planned, no source yet) and a gap, in the open, wherever nothing says it yet |
+| [tale-studio](dev/tale-studio/README.md) | "make a picture book from this story" | a whole picture book made from a text: scenes, a style line and a sheet per character, the pictures generated (backgrounds and transparent cut-outs), a Tale, a page and a video. Two stops for your approval, a plan with the count and the cost and a ceiling before anything is spent, a privacy filter before every outside call, and providers you plug in (Azure image, Tripo, free local drawing) |
 
 Claude picks the skill by what you ask. To call one by name: `/dna:visual-pitch …`.
 
@@ -51,7 +52,7 @@ Elsewhere the skills work without it.
 
 ## Install
 
-**Claude Code** — all eleven at once:
+**Claude Code** — all twelve at once:
 
 ```
 /plugin marketplace add ruinosus/dna
@@ -68,7 +69,7 @@ copilot plugin marketplace add ruinosus/dna
 copilot plugin install dna@dna
 ```
 
-In Copilot the eleven skills work; the mod that checks each recipe as it is written is Claude Code's alone.
+In Copilot the twelve skills work; the mod that checks each recipe as it is written is Claude Code's alone.
 
 **claude.ai** — each skill is a zip in the [latest release](https://github.com/ruinosus/dna/releases)
 (`visual-explainer.zip`, `visual-pitch.zip`, …): Settings › Capabilities › Skills › Upload, with code execution on.
@@ -144,7 +145,7 @@ de cima.
 
 ## Develop
 
-The eleven skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
+The twelve skills are npm workspaces; each one's tools are in `dev/<skill>/tools`.
 
 ```
 npm install

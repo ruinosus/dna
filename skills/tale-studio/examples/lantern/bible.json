@@ -1,0 +1,11 @@
+{
+  "styleLine": "Soft paper cut-out storybook art, warm light, thick dark brown outline.",
+  "characters": [
+    { "id": "keeper", "name": "Keeper", "description": "an old keeper with a round blue hat, a yellow coat and a white beard, kind face" },
+    { "id": "cub", "name": "Fox cub", "description": "a small orange fox cub with a white chest and a big bushy tail" }
+  ],
+  "locations": [
+    { "id": "shore", "description": "a rocky shore with a tall white tower and a calm sea" },
+    { "id": "tower", "description": "a round stone tower seen from the inside, warm lamp light" }
+  ]
+}

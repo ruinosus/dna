@@ -1,0 +1,3 @@
+# One forbidden term per line. A prompt that holds one is refused before it leaves this machine.
+# (This example uses the fake provider, which sends nothing; the list is here to show the file.)
+secret-name

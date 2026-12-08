@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.24.0 — 2026-12-07
+
+- **A twelfth skill, `tale-studio`**: makes a whole picture book from a TEXT (and local photos only if the owner allows):
+  it splits the text into scenes, fixes one style line and a sheet per character, **generates the pictures** (backgrounds,
+  and cut-out pieces with a transparent background) and builds the `Tale` of the `tale` skill, with the page and, on
+  request, the video. Everything is files in one project folder, so each stage can be read and redone.
+- **Two stops for the owner's approval** (the scenes, the character sheets), recorded with the owner's words and tied to
+  the content: change it and it asks again. Nothing is generated before them.
+- **A plan and a ceiling before any spend**: the count of pictures by kind, the estimated cost, a confirmation code, and
+  `--budget-usd` and `--max-images`, both required; a plan above either is refused before a single call. `--dry-run`
+  prints every exact prompt and sends nothing.
+- **Pluggable providers**: `azure` (generation, and an edit with the character sheet as the reference so the character
+  stays the same; if the deployment refuses edits it says so and falls back to the description), `tripo` (image to 3D
+  through the API, the balance read before and after; 2D views of the model as pieces through Blender), `local` (free
+  drawing by code) and `fake` (tests). Secrets only from the macOS Keychain, never printed or written.
+- **A privacy filter** in front of every outside call: a term of the project's `privacy.deny`, a proper name, an e-mail, a
+  link or a long number refuses the whole batch; a photo is used only with `--allow-photo`. Every prompt is recorded.
+- Quality rules built in: one style line in every prompt, a sheet reference in every piece, no text inside a picture, the
+  alpha channel of every cut-out checked, pictures reduced (background 960 px, piece 360 px). Notes on motion and
+  captions for the video, from the hyperframes guide (read as text, nothing installed).
+
 ## 2.23.0 — 2026-12-07
 
 - **`Codex`**, a core Kind: a project book, generated. It points to where a project keeps what it knows (a design document,
