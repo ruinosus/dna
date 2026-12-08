@@ -177,8 +177,8 @@ The recipe written from it cites the concepts as `okf:<path>`.
 
 ## Develop
 
-`tools/` builds the generated files from the way engine and visual-explainer (`tools/sources.json`, see
-`sources.example.json`), checks the examples end to end and makes the gallery:
+`tools/` builds the generated files from the way engine (`dev/way-engine`) and visual-explainer (`tools/sources.json`, kept out of
+git, points elsewhere, see `sources.example.json`), checks the examples end to end and makes the gallery:
 
 ```
 npm install       # at the repository root: the six skills are npm workspaces

@@ -1,11 +1,11 @@
 // Builds the generated parts of the skill from the way engine's source, so there is one engine: the rules for Node
 // (scripts/engine.mjs: read, check, review, the workbook there and back, the explainer), the map page with its code inside
 // (assets/map.html), the explainer page (assets/explainer.html, visual-explainer's player) and assets/VERSION. Where the sources are
-// is in tools/sources.json (kept out of git; see sources.example.json). Run: npm run assets. Never edit the generated
-// files by hand.
+// is in dev/way-engine; a tools/sources.json (kept out of git; see sources.example.json) points elsewhere. Run: npm run assets.
+// Never edit the generated files by hand.
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, lstatSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, lstatSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { vendor } from '@ruinosus/visual-explainer/kit/tools/vendor.mjs'
@@ -14,17 +14,15 @@ const here = dirname(fileURLToPath(import.meta.url))
 const repo = resolve(here, '../../..') // the dna repository
 const skill = resolve(here, '../../../skills/way-of-working')
 const config = join(here, 'sources.json')
-if (!existsSync(config)) {
-  console.error('✗ tools/sources.json is missing: copy sources.example.json and point it at the way engine and visual-explainer.')
-  process.exit(1)
-}
-const sources = JSON.parse(readFileSync(config, 'utf8'))
+const sources = JSON.parse(readFileSync(existsSync(config) ? config : join(here, 'sources.example.json'), 'utf8'))
 const engine = resolve(here, sources.engine)
 // visual-explainer (its player page and the skills kit) comes from its npm package, in tools/node_modules.
 const visualExplainer = join(repo, 'node_modules/@ruinosus/visual-explainer')
 
 // A source must be committed, so VERSION says exactly what the skill was built from.
+// The engine kept in this repository says its version in dev/way-engine/VERSION (it is not a repository of its own).
 function pinned(dir, paths) {
+  if (existsSync(join(dir, 'VERSION')) && dir.startsWith(repo)) return readFileSync(join(dir, 'VERSION'), 'utf8').trim().split('\n').map((l) => l.split(' ')).find(([k]) => k === 'engine')[1]
   if (execFileSync('git', ['-C', dir, 'status', '--porcelain', '--', ...paths], { encoding: 'utf8' }).trim()) {
     throw new Error(`${dir} has uncommitted changes in ${paths.join(', ')}: commit them first.`)
   }
@@ -41,14 +39,29 @@ symlinkSync(engine, join(here, '.engine'))
 
 // The engine's own files have no side effects: what the skill does not use (the platform's screens, i18n, React) is
 // left out of the bundles.
+// the engine's drawing/ is the drawing engine's (a link in dev/way-engine): esbuild sees its real place
+const roots = [engine, realpathSync(engine), realpathSync(join(engine, 'drawing'))]
+const inEngine = (p) => roots.some((d) => p.startsWith(d))
 const pure = {
   name: 'pure',
   setup(b) {
     b.onResolve({ filter: /^\.\.?\// }, async (a) => {
       if (a.pluginData === 'resolving') return undefined
       const r = await b.resolve(a.path, { resolveDir: a.resolveDir, kind: a.kind, pluginData: 'resolving' })
-      return r.errors.length || r.path.includes('node_modules') || !r.path.startsWith(engine) ? r : { ...r, sideEffects: false }
+      return r.errors.length || r.path.includes('node_modules') || !inEngine(r.path) ? r : { ...r, sideEffects: false }
     })
+  },
+}
+
+// The engine's yaml is a copy of its own (tools/.yaml, kept out of git), apart from the one the skills kit reads with: the
+// generated engine.mjs has always carried both. One copy would make it 115 KB smaller, but it would change what the skill
+// ships, so that is for a release to decide.
+rmSync(join(here, '.yaml'), { recursive: true, force: true })
+cpSync(join(repo, 'node_modules/yaml'), join(here, '.yaml/node_modules/yaml'), { recursive: true })
+const ownYaml = {
+  name: 'own-yaml',
+  setup(b) {
+    b.onResolve({ filter: /^yaml$/ }, (a) => (inEngine(a.importer) ? b.resolve('yaml', { resolveDir: join(here, '.yaml'), kind: a.kind }) : undefined))
   },
 }
 
@@ -71,7 +84,7 @@ const rules = await build({
   },
   bundle: true, format: 'esm', platform: 'node', target: 'node18', minify: true, write: false, logLevel: 'warning',
   nodePaths: [join(engine, 'node_modules')],
-  plugins: [pure],
+  plugins: [ownYaml, pure],
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
 })
 const code = rules.outputFiles[0].text

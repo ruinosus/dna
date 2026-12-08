@@ -8,6 +8,7 @@
     "npm/dna-render",
     "npm/keepforge-kinds",
     "dev/drawing-engine",
+    "dev/way-engine",
     "dev/visual-explainer/tools",
     "dev/visual-pitch/tools",
     "dev/incident-drill/tools",

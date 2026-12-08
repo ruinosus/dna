@@ -164,8 +164,8 @@ claude plugin eval . --scaffold --allow-tools Bash Write Edit --runs 1   # the e
 
 The drawing engine's source is in [`dev/drawing-engine`](dev/drawing-engine) (its recipe guide in
 `dev/drawing-engine-guide`), so `npm run assets -w dev/visual-explainer/tools` works from a clone. `way-of-working`,
-`service-blueprint` and `agent-review` also need the way engine (`../../way-engine`), whose source is not published
-yet. What changed: [CHANGELOG.md](CHANGELOG.md); before 1.0.0, `dev/<skill>/CHANGELOG.md`.
+`service-blueprint` and `agent-review` draw with the way engine in [`dev/way-engine`](dev/way-engine), so `npm run assets`
+works from a clone. What changed: [CHANGELOG.md](CHANGELOG.md); before 1.0.0, `dev/<skill>/CHANGELOG.md`.
 
 ## License
 

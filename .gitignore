@@ -6,6 +6,7 @@ npm/*/*.tgz
 dev/*/tools/sources.json
 dev/*/tools/.engine
 dev/*/tools/.lib
+dev/*/tools/.yaml
 npm/dna/skills/
 npm/dna/LICENSE
 .claude-plugin/types/
