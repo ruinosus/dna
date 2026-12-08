@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.25.0 — 2026-12-08
+
+- **The chalk-talk player (`visual-explainer`, `visual-pitch`) looks like a studio's.** A softer palette and a stronger type
+  scale with system-font fallbacks (nothing from a CDN); the chapters as a progress rail (a dot, filled once seen); the
+  narration set as a caption with an accent rule; the chalkboard in a wood frame with a vignette and a fine grain, the
+  hand-drawn paper warm with a fibre, the whiteboard lit at the middle (all drawn inline, so the page stays offline and in
+  one piece); softer buttons and cards; the caption larger when presenting; a dark page (the system's, or `?scheme=dark`)
+  with the sheet kept light so the strokes keep their colours; print shows the drawing alone; forced-colors and
+  reduced-motion rules; on a phone the caption comes first and the buttons are 40 px tall.
+- **Embedded mode.** Open the page with `?embed` (or `#embed`, or `class="embed"` on `<html>` for a host that writes the page)
+  and it drops the title block, the downloads and the present and voice buttons and goes transparent, keeping the
+  chapters, the drawing, Back / Next and the caption (and the values, when the recipe has them). Meant for an iframe in
+  another page, such as a game's Bible. A page opened as before looks only better; `.chalk` recipes are untouched.
+- Not in this release: the strokes themselves, opening and closing screens, and any change to `player.ts` — they need the
+  drawing engine, whose sources are not in this repository. `assets/player.html` was brought to the new `tools/player/`
+  styles and head script directly, and a check keeps the two equal, so the next `npm run assets` gives the same page.
+
 ## 2.24.2 — 2026-12-07
 
 - **`tale-studio`: source notes.** `references/sources/` holds one short note per open-source project read locally for the

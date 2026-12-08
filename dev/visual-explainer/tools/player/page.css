@@ -1,6 +1,6 @@
 /* The page around the explainer (the HTML file, player.js on a CDN): not used inside an Obsidian note. */
-body { margin: 0; background: #f4f6f8; color: #1f2a37; font: 15px/1.5 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif; }
-#stage { max-width: 1280px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+body { margin: 0; background: linear-gradient(#f7f9fb, #eef1f5) fixed; color: #1b2430; font: 15px/1.5 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; -webkit-text-size-adjust: 100%; }
+#stage { max-width: 1280px; margin: 0 auto; padding: 28px 16px 44px; display: flex; flex-direction: column; gap: 14px; }
 .broken { background: #fff6e5; color: #8a4b00; border: 1px solid #f1c27b; border-radius: 10px; padding: 14px; }
 body.still { background: #ffffff; }
 body.still #stage { padding: 0; max-width: none; }

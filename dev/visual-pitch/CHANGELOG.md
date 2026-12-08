@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.25.0 — 2026-12-08
+
+The player's studio look and the `?embed` mode: see the repository CHANGELOG, 2.25.0.
+
 ## 0.2.1 — 2026-11-01
 
 What the first presentations in the cloud found — with chalk-talk 0.18.1.
