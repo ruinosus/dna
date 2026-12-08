@@ -292,7 +292,7 @@ Voice narration, editing the drawing by hand, PDF export, «appear on click» an
 
 ```
 npm install       # at the repository root: the six skills are npm workspaces
-npm run assets -w dev/visual-explainer/tools    # rebuild the generated files from the engine's source (paths in tools/sources.json)
+npm run assets -w dev/visual-explainer/tools    # rebuild the generated files from the engine's source (dev/drawing-engine; tools/sources.json points elsewhere)
 npm run check -w dev/visual-explainer/tools     # build every example and check the exit codes
 npm run snapshots -w dev/visual-explainer/tools # draw every example in a headless browser and compare its SVG with tools/snapshots/
 npm run zip -w dev/visual-explainer/tools       # dist/visual-explainer.zip for claude.ai and the API
@@ -318,9 +318,10 @@ never installed with it — a skill carries the files it runs.
   `eval-metrics.mjs` and `linux-check.mjs`.
 - **`SKILL.template.md`:** the shape these skills share, for the next one.
 
-`assets/VERSION` says which engine version the generated files came from. The engine's source is not published
-yet, so `npm run assets` only works where it is; everything else (`check`, `snapshots`, `site`, `zip`) works from
-this repository alone.
+`assets/VERSION` says which engine version the generated files came from. The engine's source is in
+[`dev/drawing-engine`](../drawing-engine) (the recipe guide, the molds and the hooks in `dev/drawing-engine-guide`), and
+`dev/drawing-engine/VERSION` is where those versions are written, so `npm run assets` works from a clone and gives
+the files that are committed; `tools/sources.json` (kept out of git) points the build at another copy.
 
 The skill's own evals are in [`evals/`](../../evals): 26 requests in English and Portuguese (drawing at once, drawing for a
 class, crowded papers, changing an explainer, requests that are not about drawing, and six fixed requests that measure

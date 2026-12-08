@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+The engine's source is now in `dev/drawing-engine`; `npm run assets` works from a clone: see the repository CHANGELOG.
+
 ## 2.25.0 — 2026-12-08
 
 The player's studio look and the `?embed` mode: see the repository CHANGELOG, 2.25.0.

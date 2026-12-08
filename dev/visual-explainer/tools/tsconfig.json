@@ -18,19 +18,24 @@
         ".engine/drawing/*"
       ],
       "roughjs/*": [
-        ".engine/node_modules/roughjs/*"
+        ".engine/node_modules/roughjs/*",
+        "../../../node_modules/roughjs/*"
       ],
       "roughjs": [
-        ".engine/node_modules/roughjs"
+        ".engine/node_modules/roughjs",
+        "../../../node_modules/roughjs"
       ],
       "@excalidraw/*": [
-        ".engine/node_modules/@excalidraw/*"
+        ".engine/node_modules/@excalidraw/*",
+        "../../../node_modules/@excalidraw/*"
       ],
       "mermaid": [
-        ".engine/node_modules/mermaid"
+        ".engine/node_modules/mermaid",
+        "../../../node_modules/mermaid"
       ],
       "linkedom": [
-        ".engine/node_modules/linkedom"
+        ".engine/node_modules/linkedom",
+        "../../../node_modules/linkedom"
       ]
     }
   },
