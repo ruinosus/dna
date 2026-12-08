@@ -88,8 +88,8 @@ The recipe written from it cites the concepts as `okf:<path>`.
 
 ## Develop
 
-`tools/` builds the generated files from `src/` and the pieces of the way engine it reuses (`tools/sources.json`, see
-`sources.example.json`):
+`tools/` builds the generated files from `src/` and the pieces of the way engine it reuses (`dev/way-engine`; `tools/sources.json`, kept out of git,
+points elsewhere, see `sources.example.json`):
 
 ```
 npm install       # at the repository root: the six skills are npm workspaces

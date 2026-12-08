@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The way engine's source is in the repository** (`dev/way-engine`: `ways/`, `murals/`, the shapes of a post-it, and the drawing
+  engine's `drawing/` as a link). `npm run assets` now runs to the end from a clean clone for `way-of-working`,
+  `service-blueprint` and `agent-review`, and what the engine puts in their `scripts/engine.mjs` and `assets/map.html` (and `playbill.html`,
+  `plot.html`) comes out byte for byte as committed, with the same engine version in `assets/VERSION`. Only the engine's
+  domain went in (the way's format, checks, review, workbook, drawing as a map); no screen, no API client.
+  Nothing the plugin ships changes, so the version stays.
 - **The drawing engine's source is in the repository** (`dev/drawing-engine`, its recipe guide in `dev/drawing-engine-guide`).
   `npm run assets -w dev/visual-explainer/tools` now works from a clean clone and gives the committed `player.html`,
   `contract.mjs`, `mermaid.mjs`, references and examples byte for byte; `tools/sources.json` is optional (it points the

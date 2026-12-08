@@ -1,0 +1,11 @@
+{
+  "name": "way-engine",
+  "private": true,
+  "type": "module",
+  "description": "The way engine: a way of working as data (read, write, check, review, the workbook and its way back, the map's shapes). Source only; the skills' tools/assets.mjs build it into way-of-working, service-blueprint and agent-review.",
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.5"
+  }
+}
