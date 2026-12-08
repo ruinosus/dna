@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.26.0 — 2026-12-08
 
 The engine's source is now in `dev/drawing-engine`; `npm run assets` works from a clone: see the repository CHANGELOG.
 

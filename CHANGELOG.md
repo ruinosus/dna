@@ -1,17 +1,16 @@
 # Changelog
 
-## Unreleased
+## 2.26.0 — 2026-12-08
 
-- **The way engine's source is in the repository** (`dev/way-engine`: `ways/`, `murals/`, the shapes of a post-it, and the drawing
-  engine's `drawing/` as a link). `npm run assets` now runs to the end from a clean clone for `way-of-working`,
-  `service-blueprint` and `agent-review`, and what the engine puts in their `scripts/engine.mjs` and `assets/map.html` (and `playbill.html`,
-  `plot.html`) comes out byte for byte as committed, with the same engine version in `assets/VERSION`. Only the engine's
-  domain went in (the way's format, checks, review, workbook, drawing as a map); no screen, no API client.
-  Nothing the plugin ships changes, so the version stays.
-- **The drawing engine's source is in the repository** (`dev/drawing-engine`, its recipe guide in `dev/drawing-engine-guide`).
-  `npm run assets -w dev/visual-explainer/tools` now works from a clean clone and gives the committed `player.html`,
-  `contract.mjs`, `mermaid.mjs`, references and examples byte for byte; `tools/sources.json` is optional (it points the
-  build at another copy). Nothing the plugin ships changes, so the version stays.
+- **The engines' sources are in the repository, so `npm run assets` runs to the end from any clone.** The drawing engine
+  (`dev/drawing-engine`, its recipe guide in `dev/drawing-engine-guide`) and the way engine (`dev/way-engine`: `ways/`,
+  `murals/`, the shapes of a post-it) are here; `visual-explainer`, `visual-pitch`, `way-of-working`, `service-blueprint`
+  and `agent-review` rebuild their `scripts/engine.mjs`, players and maps byte for byte. `tools/sources.json` is
+  optional (it points the build at another copy).
+- **The chalk-talk player's new look and the `?embed` mode** (already in 2.25.0, below) now reach every generated page:
+  the explainers (x3), `drill.html`, `process-simulation.html` and the agent-review pages are regenerated with 2.26.0
+  and the new player.
+- Docs: CONTRIBUTING and `publish.mjs` no longer say the engine's sources are not in this repository.
 
 ## 2.25.0 — 2026-12-08
 

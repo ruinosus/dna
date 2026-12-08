@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-// visual-explainer is left out: its build needs sources that are not in this repository
+// visual-explainer is left out of the list (its engine source is in dev/drawing-engine now; adding it is a separate decision)
 // keepforge-kinds moved to the keepforge repository (packages/dna-games), which publishes it; the copy here only serves
 // DNA 2.x's games alias until 3.0.0
 const PACKAGES = ['npm/dna-render', 'npm/dna']
