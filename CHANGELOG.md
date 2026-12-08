@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.24.1 — 2026-12-07
+
+- **`tale-studio`: no more halo around a cut-out.** A piece generated with a transparent background (the edit mode) came
+  out with a dark, orange glow of faint semitransparent pixels around its outline, ugly over a light or coloured page.
+  `assemble` now cleans each cut-out before reducing it: the faint tail of the alpha goes to clear, the rim is taken in by
+  1 px and softened, and the colour of every rim pixel is painted again from the figure's own inner colours (no decoding
+  tool beyond the skill's own `png.mjs`; `sips` still only reduces). The inside of the figure is not touched and the
+  project's picture file is left as it was made. On a real sample the stray ink at the outline fell from 2.97 to 0.36.
+  The check measures the halo before (over the limit) and after (under it) and that the inside is identical.
+
 ## 2.24.0 — 2026-12-07
 
 - **A twelfth skill, `tale-studio`**: makes a whole picture book from a TEXT (and local photos only if the owner allows):
