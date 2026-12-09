@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.29.0 — 2026-12-09
+
+- **Declared rules grow: «if A then B» (`when`/`then`).** A rule of a Kind declared in DNA (and of a Kind written in JS, through `ruleSet`) can now say `{when: {field: pity.kind, is: no-species}, then: {field: pity.species, present: true}}`, optionally `each: helpers` (the rule runs on every row of a list) and `message:`. A predicate is `{field, is | isNot | in: [..] | present: true | absent: true | nonEmpty: true}`; `then` may also be `{atLeastOne: [field, field]}`; `when` may be left out. Fields are paths from the row (`trigger.cooldownSecs`). **«Present» is: it is there and it is not null** (0, "" and false are there); a missing field is never `is` anything and is always `isNot`. One condition and one requirement, no and/or, no arithmetic, no look at the parent: a check that needs more stays in code. The declaration is checked (one word per predicate, `true` for the flag words, `atLeastOne` alone with two fields or more, `each` and the first segment of every path must be fields). A failure reports the path of the field that is missing, and its line is the nearest existing parent's. From the third DNA roundtable (09/12/2026: Codex, ChatGPT and Claude.ai all voted for one `when`/`then` operator) and a hand reading of the 38 «if A then B» rules of the games pack (26 fit this vocabulary). dna-render 0.18.0; 11 tests in `npm/dna-render/when.test.mjs`.
+
+## 2.28.0 — 2026-12-09
+
+- **A Kind written in JS can hand its rules over as data: `ruleSet`.** `register`/`use` accept `ruleSet: [{ref: …}, {unique: …}, {reachable: …}, {sum: …}]` on a Kind next to (or instead of) `rules(spec)`: the core runs them with the same evaluator a Kind declared in DNA uses (2.27.0), on the same file, so a pack that keeps its Kinds in JS (the games' Fishing and Flow) migrates a check at a time without a copy of the evaluator. Both run; `rules(spec)` still decides what it still holds. dna-render 0.17.0; 4 tests in `npm/dna-render/ruleset.test.mjs`.
+
+## 2.27.0 — 2026-12-09
+
+- **Declared rules grow: `ref` and `reachable` beside `sum` and `unique`.** A Kind declared in DNA (and a Kind written in JS, through the new `runRules`) can now say, as data: `{ref: "list.field", to: "other.field"}` (every value, or every element of a list field, names a row of another list; `{ref: "start", to: "phases.id"}` for one value of the file), and `{reachable: "phases.id", from: "start", edges: "next"}` (every row is reached from the start by following each row's `edges`; connectivity only, nothing about conditions or timers; an unknown start is the `ref` rule's to report, so there is no cascade). The declaration is checked: one operator per rule, `to`/`from`/`edges` when the operator needs them, and every list named must be a field. `PASS` here is a check on a file, not a proof: a prover backend would say UNSUPPORTED for `reachable`. From the second DNA x Lean roundtable (09/12/2026); the games' Fishing and Flow checks agree with these rules on the real fixtures (differential tests in the keepforge repository, PR #253). dna-render 0.16.0; nine tests in `npm/dna-render/rules.test.mjs`.
+
 ## 2.26.0 — 2026-12-08
 
 - **The engines' sources are in the repository, so `npm run assets` runs to the end from any clone.** The drawing engine
