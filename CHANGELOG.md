@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.28.0 — 2026-12-09
+
+- **A Kind written in JS can hand its rules over as data: `ruleSet`.** `register`/`use` accept `ruleSet: [{ref: …}, {unique: …}, {reachable: …}, {sum: …}]` on a Kind next to (or instead of) `rules(spec)`: the core runs them with the same evaluator a Kind declared in DNA uses (2.27.0), on the same file, so a pack that keeps its Kinds in JS (the games' Fishing and Flow) migrates a check at a time without a copy of the evaluator. Both run; `rules(spec)` still decides what it still holds. dna-render 0.17.0; 4 tests in `npm/dna-render/ruleset.test.mjs`.
+
 ## 2.27.0 — 2026-12-09
 
 - **Declared rules grow: `ref` and `reachable` beside `sum` and `unique`.** A Kind declared in DNA (and a Kind written in JS, through the new `runRules`) can now say, as data: `{ref: "list.field", to: "other.field"}` (every value, or every element of a list field, names a row of another list; `{ref: "start", to: "phases.id"}` for one value of the file), and `{reachable: "phases.id", from: "start", edges: "next"}` (every row is reached from the start by following each row's `edges`; connectivity only, nothing about conditions or timers; an unknown start is the `ref` rule's to report, so there is no cascade). The declaration is checked: one operator per rule, `to`/`from`/`edges` when the operator needs them, and every list named must be a field. `PASS` here is a check on a file, not a proof: a prover backend would say UNSUPPORTED for `reachable`. From the second DNA x Lean roundtable (09/12/2026); the games' Fishing and Flow checks agree with these rules on the real fixtures (differential tests in the keepforge repository, PR #253). dna-render 0.16.0; nine tests in `npm/dna-render/rules.test.mjs`.

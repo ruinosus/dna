@@ -4,7 +4,7 @@ description: Turns a short DNA file (a Tale, `<name>.tale.dna.yaml`) into a tale
 license: MIT
 compatibility: The page and the check need Node.js 18 or later and nothing to install. The video needs ffmpeg and hyperframes with GSAP, installed on demand outside the repository (see "The video"). The Atlas converter uses macOS sips.
 metadata:
-  version: "2.27.0"
+  version: "2.28.0"
 ---
 
 # Tale: a tale told in scenes
