@@ -111,9 +111,41 @@ function walk(t, v, path, out) {
 //   {ref: "start", to: "phases.id"}             the one value of a bare field names a row of `to`
 //   {reachable: "phases.id", from: "start", edges: "next"}   every row is reached from the one named by `from`, following the
 //                                                list `edges` of each row (connectivity only: conditions and timers are not looked at)
-const op = (r) => ['sum', 'unique', 'ref', 'reachable'].find((k) => r[k] !== undefined)
+//   {when: {field: "pity.kind", is: "no-species"}, then: {field: "pity.species", present: true}, each: "helpers", message: "…"}
+//                                                if the condition holds in the file (or in each row of `each`), the `then` must hold too.
+//   A predicate is {field, is | isNot | in: [..] | present: true | absent: true | nonEmpty: true}; `then` may also be
+//   {atLeastOne: [field, field]}; `when` may be left out (always). A field is a path from the row: `trigger.cooldownSecs`.
+//   «Present» is: it is there and it is not null (0, "" and false are there). A missing field is never `is` anything and is always `isNot`.
+//   One condition, one requirement, no and/or, no arithmetic: a check that needs more stays in code.
+const PRED = ['is', 'isNot', 'in', 'present', 'absent', 'nonEmpty']
+const dig = (o, path) => String(path).split('.').reduce((v, k) => (v !== null && typeof v === 'object' ? v[k] : undefined), o)
+const here = (v) => v !== undefined && v !== null
+const holds = (p, row) => {
+  const v = dig(row, p.field)
+  if (p.is !== undefined) return v === p.is
+  if (p.isNot !== undefined) return v !== p.isNot
+  if (p.in !== undefined) return p.in.includes(v)
+  if (p.present !== undefined) return here(v)
+  if (p.absent !== undefined) return !here(v)
+  const n = Array.isArray(v) || typeof v === 'string' ? v.length : v !== null && typeof v === 'object' ? Object.keys(v).length : 0
+  return n > 0
+}
+const phrase = (p) => (p.is !== undefined ? JSON.stringify(p.is) : p.isNot !== undefined ? `not ${JSON.stringify(p.isNot)}` : p.in !== undefined ? `one of ${p.in.map((x) => JSON.stringify(x)).join(', ')}` : p.present !== undefined ? 'there' : p.absent !== undefined ? 'absent' : 'non-empty')
+function whenThen(r, spec) {
+  const e = []
+  ;(r.each ? rowsOf(spec, r.each) : [spec]).forEach((row, i) => {
+    if (r.when && !holds(r.when, row)) return
+    const base = r.each ? ['spec', r.each, i] : ['spec'], iff = r.when ? `${r.when.field} is ${phrase(r.when)}: ` : ''
+    if (r.then.atLeastOne) {
+      if (!r.then.atLeastOne.some((f) => here(dig(row, f)))) e.push({ path: base, msg: r.message ?? `${iff}say at least one of ${r.then.atLeastOne.join(', ')}` })
+    } else if (!holds(r.then, row)) e.push({ path: [...base, ...r.then.field.split('.')], msg: r.message ?? `${iff}${r.then.field} must be ${phrase(r.then)}` })
+  })
+  return e
+}
+const op = (r) => ['sum', 'unique', 'ref', 'reachable', 'then'].find((k) => r[k] !== undefined)
 const rowsOf = (spec, list) => (Array.isArray(spec[list]) ? spec[list] : [])
 function rule(r, spec) {
+  if (r.then !== undefined) return whenThen(r, spec)
   const [list, field] = String(r[op(r)]).split('.')
   const rows = rowsOf(spec, list)
   if (r.sum !== undefined) {
@@ -209,7 +241,7 @@ const HINTS = {
   name: { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]*$', description: 'the name the target gives the data (a local Track = {…}; return Track)' },
 }
 const notesFrom = (x) => (x && ['comments', 'types', 'header', 'order', 'name'].some((k) => x[k] !== undefined) ? { comments: x.comments ?? {}, types: x.types ?? {}, ...(x.header !== undefined ? { header: x.header } : {}), ...(x.order ? { order: x.order } : {}), ...(x.name ? { name: x.name } : {}) } : undefined)
-const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' }, ref: { type: 'string' }, to: { type: 'string' }, reachable: { type: 'string' }, from: { type: 'string' }, edges: { type: 'string' } } } }
+const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' }, ref: { type: 'string' }, to: { type: 'string' }, reachable: { type: 'string' }, from: { type: 'string' }, edges: { type: 'string' }, when: { type: 'object' }, then: { type: 'object' }, each: { type: 'string' }, message: { type: 'string' } } } }
 export const KindKind = {
   apiVersion: CORE,
   schema: {
@@ -231,8 +263,29 @@ export const KindKind = {
     for (const [k, t] of Object.entries(s.fields ?? {})) { try { compile(t, k) } catch (x) { e.push({ path: ['spec', 'fields', k], msg: x.message }) } }
     if (s.fields?.title) e.push({ path: ['spec', 'fields', 'title'], msg: 'title is every file\'s own: leave it out of fields' })
     ;(s.rules ?? []).forEach((r, i) => {
-      const at = ['spec', 'rules', i], ops = ['sum', 'unique', 'ref', 'reachable'].filter((k) => r[k] !== undefined)
-      if (ops.length !== 1) { e.push({ path: at, msg: 'a rule is one of {sum: list.field, equals: n}, {unique: list.field}, {ref: field or list.field, to: list.field} or {reachable: list.field, from: field, edges: field}' }); return }
+      const at = ['spec', 'rules', i], ops = ['sum', 'unique', 'ref', 'reachable', 'then'].filter((k) => r[k] !== undefined)
+      if (ops.length !== 1) { e.push({ path: at, msg: 'a rule is one of {sum: list.field, equals: n}, {unique: list.field}, {ref: field or list.field, to: list.field}, {reachable: list.field, from: field, edges: field} or {when: {field, is|isNot|in|present|absent|nonEmpty}, then: {field, ...} or {atLeastOne: [fields]}, each: list}' }); return }
+      if (r.then !== undefined) {
+        const pred = (p, name, extra) => {
+          if (!p || typeof p !== 'object' || Array.isArray(p)) { e.push({ path: at, msg: `${name} is an object` }); return }
+          const known = [...PRED, 'field', ...(extra ? ['atLeastOne'] : [])], bad = Object.keys(p).filter((k) => !known.includes(k))
+          if (bad.length) e.push({ path: at, msg: `${name}: unknown ${bad.join(', ')} (the words: ${PRED.join(', ')}${extra ? ', atLeastOne' : ''})` })
+          if (extra && p.atLeastOne !== undefined) {
+            if (!Array.isArray(p.atLeastOne) || p.atLeastOne.length < 2 || p.atLeastOne.some((f) => typeof f !== 'string')) e.push({ path: at, msg: `${name}: atLeastOne is a list of two fields or more` })
+            if (p.field !== undefined || PRED.some((k) => p[k] !== undefined)) e.push({ path: at, msg: `${name}: atLeastOne stands alone` })
+            return
+          }
+          if (typeof p.field !== 'string') e.push({ path: at, msg: `${name} needs field: the path to look at` })
+          if (PRED.filter((k) => p[k] !== undefined).length !== 1) e.push({ path: at, msg: `${name} says one of ${PRED.join(', ')}` })
+          for (const k of ['present', 'absent', 'nonEmpty']) if (p[k] !== undefined && p[k] !== true) e.push({ path: at, msg: `${name}: ${k} is true (the word alone)` })
+          if (p.in !== undefined && (!Array.isArray(p.in) || !p.in.length)) e.push({ path: at, msg: `${name}: in is a list of values` })
+        }
+        if (r.when !== undefined) pred(r.when, 'when')
+        pred(r.then, 'then', true)
+        if (r.each !== undefined && !s.fields?.[r.each]) e.push({ path: at, msg: `${r.each}: no such field in fields` })
+        if (r.each === undefined) for (const f of [r.when?.field, r.then?.field, ...(r.then?.atLeastOne ?? [])].filter((x) => typeof x === 'string')) if (!s.fields?.[f.split('.')[0]]) e.push({ path: at, msg: `${f.split('.')[0]}: no such field in fields` })
+        return
+      }
       if (r.sum !== undefined && r.equals === undefined) e.push({ path: at, msg: 'sum needs equals' })
       if (r.ref !== undefined && r.to === undefined) e.push({ path: at, msg: 'ref needs to: the list.field it names' })
       if (r.reachable !== undefined && (r.from === undefined || r.edges === undefined)) e.push({ path: at, msg: 'reachable needs from (the field naming the start) and edges (the list field of each row that points on)' })

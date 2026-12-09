@@ -4,7 +4,7 @@ description: Turns a TEXT (and, only if the owner allows, local photos) into a w
 license: MIT
 compatibility: Node.js 18 or later; nothing to install. The azure and tripo providers read their keys from the macOS Keychain; reducing pictures uses macOS sips. The page and the video come from the tale skill next to this one. Rendering views of a 3D model needs Blender.
 metadata:
-  version: "2.28.0"
+  version: "2.29.0"
 ---
 
 # Tale studio: from a text to a picture book
