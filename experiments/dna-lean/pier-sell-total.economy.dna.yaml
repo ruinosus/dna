@@ -2,7 +2,7 @@ apiVersion: github.com/ruinosus/dna/v1
 kind: EconomyRule
 metadata: {name: pier-sell-total}
 spec:
-  semantics: dna-economy/0     # exact integers: mul, add, div (floor, positive literal divisor), ge, le, eq
+  semantics: dna-economy/0     # exact integers: mul, add, sub, div (floor, positive literal divisor), ge, le, eq
   function: total
   parameters: {base: natural, n: natural}
   preconditions:

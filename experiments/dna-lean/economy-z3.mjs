@@ -5,8 +5,6 @@ import { parse } from 'yaml'
 
 export class Unsupported extends Error {}
 
-const ARITY = { mul: 2, add: 2, div: 2, ge: 2, le: 2, eq: 2 }
-
 function one(e, ops) {
   const k = e && typeof e === 'object' ? Object.keys(e) : []
   if (!ops.includes(k[0]) && !(k[0] === 'with' && ops.includes('apply'))) throw new Unsupported(`outside dna-economy/0: ${JSON.stringify(e)}`)
@@ -33,7 +31,7 @@ function term(e, env, ctx) {
     for (const p of ctx.fn.pre) ctx.facts.push(cmp(p, inner, ctx)) // the precondition holds where it is applied
     return term(ctx.effect, inner, ctx)
   }
-  const op = one(e, ['mul', 'add', 'div'])
+  const op = one(e, ['mul', 'add', 'sub', 'div'])
   const a = e[op]
   if (!Array.isArray(a) || a.length < 2 || (op === 'div' && a.length !== 2)) throw new Unsupported(`${op} needs operands`)
   const xs = a.map((x) => term(x, env, ctx))
@@ -41,7 +39,7 @@ function term(e, env, ctx) {
     if (typeof a[1] !== 'number' || a[1] <= 0) throw new Unsupported('div needs a positive literal divisor')
     return xs[0].div(xs[1]) // Z3 Int div on non-negative operands is floor
   }
-  return xs.reduce((s, x) => (op === 'mul' ? s.mul(x) : s.add(x)))
+  return xs.reduce((s, x) => (op === 'mul' ? s.mul(x) : op === 'sub' ? s.sub(x) : s.add(x))) // sub is exact (no truncation): a negative result is visible
 }
 function cmp(e, env, ctx) {
   const op = one(e, ['ge', 'le', 'eq'])
@@ -61,7 +59,8 @@ export function loadRule(text) {
   return { name: d.metadata.name, fn: { name: s.function, params, pre: s.preconditions ?? [] }, effect: s.effect, claims: s.claims, mutants: s.mutants ?? [] }
 }
 
-async function prove(z3, rule, effect, claim) {
+async function prove(z3, rule0, effect, claim, pre) {
+  const rule = pre ? { ...rule0, fn: { ...rule0.fn, pre } } : rule0
   const { Context } = z3
   const C = Context('e')
   const env = {}
@@ -89,7 +88,7 @@ export async function check(text) {
   for (const m of rule.mutants) {
     const c = rule.claims.find((x) => x.id === m.breaks)
     if (!c) throw new Unsupported(`mutant ${m.id} names an unknown claim`)
-    const r = await prove(z3, rule, m.effect, c)
+    const r = await prove(z3, rule, m.effect ?? rule.effect, c, m.preconditions)
     mutants.push({ id: m.id, breaks: m.breaks, status: r.status === 'DISPROVEN' ? 'REJECTED' : 'SURVIVED', counterexample: r.counterexample })
   }
   const ok = claims.every((c) => c.status === 'PROVEN') && mutants.every((m) => m.status === 'REJECTED') && mutants.length > 0
