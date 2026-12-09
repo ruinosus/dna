@@ -10,14 +10,14 @@
 //   register(kind, { apiVersion, schema, rules?, draw?, mermaid? })
 //   run()                  -> in a page: every <pre class="dna"> and <code class="language-dna"> becomes its drawing
 import { LineCounter, isMap, isSeq, parseDocument } from 'yaml'
-import { defineKind, KindKind, Table } from './define.mjs'
+import { defineKind, KindKind, Table, runRules } from './define.mjs'
 import { Method } from './method.mjs'
 import { WorkItem } from './workitem.mjs'
 import { Tale } from './tale.mjs'
 import { Codex } from './codex.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.16.0'
+export const version = '0.17.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
@@ -31,7 +31,7 @@ export function register(kind, def) {
   kinds[kind] = def
 }
 
-/** A pack: { apiVersion, kinds: { Kind: { schema, rules?, draw?, mermaid? } }, migrate?, renamed? } — migrate and
+/** A pack: { apiVersion, kinds: { Kind: { schema, rules?, ruleSet?, draw?, mermaid? } }, migrate?, renamed? } — migrate and
  * renamed rewrite its files' old names (dna migrate-names). */
 export function use(pack) {
   for (const [kind, def] of Object.entries(pack.kinds)) register(kind, { apiVersion: pack.apiVersion, ...def })
@@ -220,7 +220,8 @@ export function check(text, { file } = {}) {
     validate(def.schemaOf?.(doc.spec) ?? def.schema, doc.spec, ['spec'], out)
     // the rules between fields run on a broken spec too (every error at once); one that trips on a shape the
     // schema already refused adds nothing
-    if (def.rules) try { out.push(...def.rules(doc.spec)) } catch {}
+    // a Kind written in JS may also hand over `ruleSet`: rules as data ({sum|unique|ref|reachable}), run by the core
+    if (def.rules || def.ruleSet) try { out.push(...(def.rules?.(doc.spec) ?? []), ...runRules(def.ruleSet, doc.spec)) } catch {}
     // no file of any Kind holds a key or a token: it names where one lives, never its value
     out.push(...secrets(doc.spec, ['spec']))
     for (const e of out) {
