@@ -111,6 +111,8 @@ export function leanBinary() {
   for (const d of (process.env.PATH ?? '').split(':')) if (d && existsSync(join(d, 'lean'))) return join(d, 'lean')
   return null
 }
+const ALLOWED_AXIOMS = ['propext', 'Classical.choice', 'Quot.sound']
+
 // Runs `lean file.lean`; the kernel's word is the exit code, the axiom list is read from #print axioms.
 export function runLean(text, theorem, bin = leanBinary()) {
   if (!bin) return { executed: false, status: 'ERROR', reason: 'lean-not-installed' }
@@ -122,7 +124,10 @@ export function runLean(text, theorem, bin = leanBinary()) {
   if (code !== 0) return { executed: true, status: 'ERROR', reason: 'lean rejected the file', output: out.slice(0, 600) }
   if (new RegExp(`'${theorem}' does not depend on any axioms`).test(out)) return { executed: true, status: 'OK', axioms: [], output: out.trim() }
   const m = out.match(/depends on axioms: \[(.*?)\]/)
-  return { executed: true, status: 'AXIOMS', axioms: m ? m[1].split(',').map((x) => x.trim()) : ['?'], output: out.trim() }
+  const axioms = m ? m[1].split(',').map((x) => x.trim()) : ['?']
+  // Lean's own foundation (omega and Nat.sub_add_cancel already use propext). Anything else (sorryAx, *_native, a custom axiom) is refused.
+  if (axioms.every((x) => ALLOWED_AXIOMS.includes(x))) return { executed: true, status: 'OK', axioms, output: out.trim() }
+  return { executed: true, status: 'AXIOMS', axioms, output: out.trim() }
 }
 
 // ---------- Z3 ----------
@@ -198,7 +203,7 @@ export async function verifyModel(text, opts = {}) {
   else {
     const run = runLean(file.text, file.theorem, opts.leanBin)
     if (!run.executed) Object.assign(leanRow, { status: 'ERROR', reason: run.reason, executed: false })
-    else if (run.status === 'OK') Object.assign(leanRow, { status: isDisproved ? 'DISPROVEN' : 'PROVEN', executed: true, axioms: [], ...(isDisproved ? { counterexample: z3row.counterexample, replayedConcrete: 'FAIL' } : {}) })
+    else if (run.status === 'OK') Object.assign(leanRow, { status: isDisproved ? 'DISPROVEN' : 'PROVEN', executed: true, axioms: run.axioms, ...(isDisproved ? { counterexample: z3row.counterexample, replayedConcrete: 'FAIL' } : {}) })
     else if (run.status === 'AXIOMS') Object.assign(leanRow, { status: 'ERROR', executed: true, reason: 'axioms not allowed', axioms: run.axioms })
     else Object.assign(leanRow, { status: 'ERROR', executed: true, reason: run.reason, output: run.output })
   }

@@ -24,7 +24,7 @@ node verify.mjs    # report for both models
 
 - The theorem statement is generated from the DNA file and fixed by hash; a changed statement (weaker claim, extra premise) is refused.
 - `sorry`, `admit`, `axiom`, `native_decide`, `unsafe`, `implemented_by`, `extern`, `set_option` and any import but `Init` are refused.
-- `PROVEN` from Lean needs the kernel to accept the file **and** `#print axioms` to list none. Any axiom is `ERROR`.
+- `PROVEN` from Lean needs the kernel to accept the file **and** `#print axioms` to list only `propext`, `Classical.choice`, `Quot.sound` (Lean's own foundation: even `Nat.sub_add_cancel` and `omega` use `propext`, found by running it: an empty list is not reachable). Any other axiom (`sorryAx`, `*_native`, a custom one) is `ERROR`.
 - `DISPROVEN` needs a counterexample **replayed by a concrete evaluator** that fails the property. A solver answer alone is not enough. When the search fails, the answer is `UNKNOWN`, never a verdict.
 - A precondition nobody can satisfy (vacuous) is `UNKNOWN`, not a proof.
 
