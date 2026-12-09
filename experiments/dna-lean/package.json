@@ -1,0 +1,9 @@
+{
+  "name": "dna-lean-pilot",
+  "private": true,
+  "type": "module",
+  "description": "Experimento isolado: compra com conchas provada em Lean e em Z3. Nao faz parte do nucleo do DNA.",
+  "scripts": { "test": "node --test verify.test.mjs", "verify": "node verify.mjs" },
+  "dependencies": { "yaml": "^2.8.0" },
+  "devDependencies": { "z3-solver": "^5.5.0" }
+}

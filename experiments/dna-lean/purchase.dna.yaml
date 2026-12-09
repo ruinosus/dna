@@ -1,0 +1,19 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: PurchaseModel
+metadata:
+  name: shell-purchase
+spec:
+  semantics: dna-expr/0
+  parameters:
+    balance: nat
+    price: nat
+  precondition: {le: [{var: price}, {var: balance}]}
+  effect:
+    remaining: {sub: [{var: balance}, {var: price}]}
+  postcondition:
+    id: balance-conserved
+    assert: {eq: [{add: [{var: remaining}, {var: price}]}, {var: balance}]}
+  examples:
+    - {name: normal, balance: 2, price: 1}
+    - {name: boundary-exact, balance: 3, price: 3}
+    - {name: free, balance: 5, price: 0}
