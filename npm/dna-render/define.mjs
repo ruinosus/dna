@@ -104,18 +104,43 @@ function walk(t, v, path, out) {
   }
 }
 
-// a rule: {sum: "list.field", equals: 100} or {unique: "list.field"}
+// a rule is one of (a path is `list.field`, or a bare `field` for one value of the file):
+//   {sum: "list.field", equals: 100}            the field of every row adds up to 100
+//   {unique: "list.field"}                      no two rows share the field
+//   {ref: "list.field", to: "other.field"}      every value (or every element, when the field is a list) names a row of `to`
+//   {ref: "start", to: "phases.id"}             the one value of a bare field names a row of `to`
+//   {reachable: "phases.id", from: "start", edges: "next"}   every row is reached from the one named by `from`, following the
+//                                                list `edges` of each row (connectivity only: conditions and timers are not looked at)
+const op = (r) => ['sum', 'unique', 'ref', 'reachable'].find((k) => r[k] !== undefined)
+const rowsOf = (spec, list) => (Array.isArray(spec[list]) ? spec[list] : [])
 function rule(r, spec) {
-  const [list, field] = String(r.sum ?? r.unique).split('.')
-  const rows = Array.isArray(spec[list]) ? spec[list] : []
+  const [list, field] = String(r[op(r)]).split('.')
+  const rows = rowsOf(spec, list)
   if (r.sum !== undefined) {
     const sum = rows.reduce((t, x) => t + (Number(x?.[field]) || 0), 0)
     return Math.abs(sum - r.equals) > (r.tolerance ?? 1e-6) ? [{ path: ['spec', list], msg: `${r.sum} adds up to ${+sum.toFixed(6)}, not ${r.equals}` }] : []
+  }
+  if (r.ref !== undefined) {
+    const [tl, tf] = String(r.to).split('.')
+    const known = rowsOf(spec, tl).map((x) => x?.[tf])
+    if (field === undefined) return known.includes(spec[list]) ? [] : [{ path: ['spec', list], msg: `${r.ref}: ${JSON.stringify(spec[list])} is not one of ${r.to} (${known.join(', ')})` }]
+    const e = []
+    rows.forEach((x, i) => { for (const v of Array.isArray(x?.[field]) ? x[field] : x?.[field] === undefined ? [] : [x[field]]) if (!known.includes(v)) e.push({ path: ['spec', list, i, field], msg: `${r.ref}: ${JSON.stringify(v)} is not one of ${r.to} (${known.join(', ')})` }) })
+    return e
+  }
+  if (r.reachable !== undefined) {
+    const start = spec[r.from]
+    if (!rows.some((x) => x?.[field] === start)) return [] // an unknown start is the `ref` rule's to report: no cascade
+    const seen = new Set([start]), q = [start]
+    while (q.length) { const id = q.shift(); for (const n of rows.find((x) => x?.[field] === id)?.[r.edges] ?? []) if (!seen.has(n)) { seen.add(n); q.push(n) } }
+    return rows.flatMap((x, i) => (seen.has(x?.[field]) ? [] : [{ path: ['spec', list, i], msg: `${r.reachable}: ${JSON.stringify(x?.[field])} is never reached from ${r.from} (${JSON.stringify(start)})` }]))
   }
   const seen = new Map(), e = []
   rows.forEach((x, i) => { const k = x?.[field]; if (k === undefined) return; if (seen.has(k)) e.push({ path: ['spec', list, i, field], msg: `${r.unique}: ${JSON.stringify(k)} is there twice` }); seen.set(k, i) })
   return e
 }
+/** Run declared rules on a spec: for a Kind written in JS that wants to declare some of its checks as data. PASS is empty; a failure is {path, msg}. */
+export const runRules = (rules, spec) => (rules ?? []).flatMap((r) => rule(r, spec))
 
 const isRows = (v) => Array.isArray(v) && v.length && v.every((x) => x && typeof x === 'object' && !Array.isArray(x))
 // what the page says beside a value: its unit, an enum value's meaning — {field: {unit, meanings}, 'list.column': …}
@@ -184,7 +209,7 @@ const HINTS = {
   name: { type: 'string', pattern: '^[A-Za-z_][A-Za-z0-9_]*$', description: 'the name the target gives the data (a local Track = {…}; return Track)' },
 }
 const notesFrom = (x) => (x && ['comments', 'types', 'header', 'order', 'name'].some((k) => x[k] !== undefined) ? { comments: x.comments ?? {}, types: x.types ?? {}, ...(x.header !== undefined ? { header: x.header } : {}), ...(x.order ? { order: x.order } : {}), ...(x.name ? { name: x.name } : {}) } : undefined)
-const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' } } } }
+const RULES = { type: 'array', items: { type: 'object', additionalProperties: false, properties: { sum: { type: 'string' }, equals: { type: 'number' }, tolerance: { type: 'number' }, unique: { type: 'string' }, ref: { type: 'string' }, to: { type: 'string' }, reachable: { type: 'string' }, from: { type: 'string' }, edges: { type: 'string' } } } }
 export const KindKind = {
   apiVersion: CORE,
   schema: {
@@ -206,10 +231,15 @@ export const KindKind = {
     for (const [k, t] of Object.entries(s.fields ?? {})) { try { compile(t, k) } catch (x) { e.push({ path: ['spec', 'fields', k], msg: x.message }) } }
     if (s.fields?.title) e.push({ path: ['spec', 'fields', 'title'], msg: 'title is every file\'s own: leave it out of fields' })
     ;(s.rules ?? []).forEach((r, i) => {
-      if ((r.sum === undefined) === (r.unique === undefined)) e.push({ path: ['spec', 'rules', i], msg: 'a rule is {sum: list.field, equals: n} or {unique: list.field}' })
-      else if (r.sum !== undefined && r.equals === undefined) e.push({ path: ['spec', 'rules', i], msg: 'sum needs equals' })
-      const list = String(r.sum ?? r.unique ?? '').split('.')[0]
-      if (list && !s.fields?.[list]) e.push({ path: ['spec', 'rules', i], msg: `${list}: no such field in fields` })
+      const at = ['spec', 'rules', i], ops = ['sum', 'unique', 'ref', 'reachable'].filter((k) => r[k] !== undefined)
+      if (ops.length !== 1) { e.push({ path: at, msg: 'a rule is one of {sum: list.field, equals: n}, {unique: list.field}, {ref: field or list.field, to: list.field} or {reachable: list.field, from: field, edges: field}' }); return }
+      if (r.sum !== undefined && r.equals === undefined) e.push({ path: at, msg: 'sum needs equals' })
+      if (r.ref !== undefined && r.to === undefined) e.push({ path: at, msg: 'ref needs to: the list.field it names' })
+      if (r.reachable !== undefined && (r.from === undefined || r.edges === undefined)) e.push({ path: at, msg: 'reachable needs from (the field naming the start) and edges (the list field of each row that points on)' })
+      for (const p of [r[ops[0]], r.to, r.from].filter((x) => typeof x === 'string')) {
+        const list = p.split('.')[0]
+        if (!s.fields?.[list]) e.push({ path: at, msg: `${list}: no such field in fields` })
+      }
     })
     if (s.export?.root && !s.fields?.[s.export.root]) e.push({ path: ['spec', 'export', 'root'], msg: `${s.export.root}: no such field in fields` })
     return e

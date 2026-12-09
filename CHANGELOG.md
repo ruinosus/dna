@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.27.0 — 2026-12-09
+
+- **Declared rules grow: `ref` and `reachable` beside `sum` and `unique`.** A Kind declared in DNA (and a Kind written in JS, through the new `runRules`) can now say, as data: `{ref: "list.field", to: "other.field"}` (every value, or every element of a list field, names a row of another list; `{ref: "start", to: "phases.id"}` for one value of the file), and `{reachable: "phases.id", from: "start", edges: "next"}` (every row is reached from the start by following each row's `edges`; connectivity only, nothing about conditions or timers; an unknown start is the `ref` rule's to report, so there is no cascade). The declaration is checked: one operator per rule, `to`/`from`/`edges` when the operator needs them, and every list named must be a field. `PASS` here is a check on a file, not a proof: a prover backend would say UNSUPPORTED for `reachable`. From the second DNA x Lean roundtable (09/12/2026); the games' Fishing and Flow checks agree with these rules on the real fixtures (differential tests in the keepforge repository, PR #253). dna-render 0.16.0; nine tests in `npm/dna-render/rules.test.mjs`.
+
 ## 2.26.0 — 2026-12-08
 
 - **The engines' sources are in the repository, so `npm run assets` runs to the end from any clone.** The drawing engine
