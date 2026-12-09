@@ -1,0 +1,30 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: EconomyRule
+metadata: {name: captain-buy}
+spec:
+  semantics: dna-economy/0     # exact integers: mul, add, sub, div (floor, positive literal divisor), ge, le, eq
+  function: shellsAfterBuy     # Mar Sem Fim Shop.buy, the success path (the failing paths return the same count)
+  parameters: {shells: natural, price: natural, room: natural, n: natural}
+  preconditions:
+    - {ge: [{var: shells}, {var: price}]}
+    - {ge: [{var: room}, {var: n}]}
+  effect:
+    sub: [{var: shells}, {var: price}]
+  claims:
+    - id: never-negative        # a purchase never leaves a negative balance
+      vars: [shells, price, room, n]
+      assert: {ge: [{apply: shellsAfterBuy, with: {shells: {var: shells}, price: {var: price}, room: {var: room}, n: {var: n}}}, 0]}
+    - id: pays-exactly-the-price # no shells appear or vanish: after + price = before
+      vars: [shells, price, room, n]
+      assert:
+        eq:
+          - add: [{apply: shellsAfterBuy, with: {shells: {var: shells}, price: {var: price}, room: {var: room}, n: {var: n}}}, {var: price}]
+          - {var: shells}
+  mutants:
+    - id: forgets-to-charge
+      breaks: pays-exactly-the-price
+      effect: {var: shells}
+    - id: drops-the-shells-check
+      breaks: never-negative
+      preconditions:
+        - {ge: [{var: room}, {var: n}]}

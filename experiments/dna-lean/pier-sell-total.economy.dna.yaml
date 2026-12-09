@@ -1,0 +1,31 @@
+apiVersion: github.com/ruinosus/dna/v1
+kind: EconomyRule
+metadata: {name: pier-sell-total}
+spec:
+  semantics: dna-economy/0     # exact integers: mul, add, sub, div (floor, positive literal divisor), ge, le, eq
+  function: total
+  parameters: {base: natural, n: natural}
+  preconditions:
+    - {ge: [{var: n}, 1]}
+  effect:                       # Mar Sem Fim Pier.sellTotal: floor(base * n * 115 / 100)
+    div: [{mul: [{var: base}, {var: n}, 115]}, 100]
+  claims:
+    - id: bonus-never-lowers    # the bonus never pays less than the base price
+      vars: [base, n]
+      assert: {ge: [{apply: total, with: {base: {var: base}, n: {var: n}}}, {mul: [{var: base}, {var: n}]}]}
+    - id: split-never-pays-more # selling in two parts never beats selling at once
+      vars: [base, n1, n2]
+      assume: [{ge: [{var: n1}, 1]}, {ge: [{var: n2}, 1]}]
+      assert:
+        le:
+          - add:
+              - {apply: total, with: {base: {var: base}, n: {var: n1}}}
+              - {apply: total, with: {base: {var: base}, n: {var: n2}}}
+          - {apply: total, with: {base: {var: base}, n: {add: [{var: n1}, {var: n2}]}}}
+  mutants:                      # a wrong effect: the named claim MUST be disproven, or the proof is vacuous
+    - id: round-up
+      breaks: split-never-pays-more
+      effect: {div: [{add: [{mul: [{var: base}, {var: n}, 115]}, 99]}, 100]}
+    - id: penalty-85
+      breaks: bonus-never-lowers
+      effect: {div: [{mul: [{var: base}, {var: n}, 85]}, 100]}
