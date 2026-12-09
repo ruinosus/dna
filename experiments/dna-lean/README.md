@@ -42,3 +42,17 @@ node verify.mjs    # report for both models
 ## Limits
 
 The fragment covers one transition. `INVENTORY.md` measured it against today's Kind rules: **0%** fit as it stands (25% with small extensions), so the grammar must change before any `rules:` field reaches the core.
+
+## Z3 over the real «if A then B» rules (rules-z3.mjs)
+
+The pilot above proves a hand-made model. `rules-z3.mjs` reads the rules the core already runs (`when`/`then` of DNA 2.29, the same objects, no copy) and asks Z3 three questions about a **set** of rules:
+
+- **conflict**: can one row satisfy all of them? `UNSAT` is a hard fact; Z3's core names the rules that contradict each other.
+- **redundant**: is a rule already implied by the others (so it can go)?
+- **neverFires**: can a rule's `when` ever be true while the others hold? If not, the rule is dead.
+
+It sees the rules, **not the schema**: `OK` means only that the rules do not contradict each other, not that a valid file exists. Anything that is not `when`/`then` (`ref`, `reachable`, `sum`, `unique`) is `UNSUPPORTED`, never guessed.
+
+Run on the 11 Kinds of the games pack that declare a `ruleSet` (keepforge 0.233.0): **26 rules read, 4 `UNSUPPORTED` (`ref`), no conflict, nothing redundant, nothing dead.** A clean bill of health, not a bug found. `rules-z3.test.mjs` (6 tests) covers the three questions, a forced contradiction, the same pair without the forcing rule (no false alarm), and `isNot`/`in`/`nonEmpty`/`atLeastOne`.
+
+Not claimed: that the rules are the owner's intention, or that the schema leaves any valid file. Lean is untouched by this step.
