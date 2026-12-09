@@ -17,7 +17,7 @@ import { Tale } from './tale.mjs'
 import { Codex } from './codex.mjs'
 import { addMigrations, migrate, renamedKind } from './migrate.mjs'
 
-export const version = '0.15.0'
+export const version = '0.16.0'
 const kinds = {}
 const HEADER = ['apiVersion', 'kind', 'metadata', 'spec']
 const NAME = /^[a-z0-9-]+$/
